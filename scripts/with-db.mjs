@@ -28,6 +28,7 @@ const LOCAL = `postgresql://renttent:renttent@localhost:${PORT}/renttent`;
 const env = { ...process.env };
 env.DATABASE_URL ||= LOCAL;
 if (testing) {
+  env.STORAGE_DIR = join(root, '.local/test-files');
   const url = new URL(env.DATABASE_URL);
   url.pathname = '/renttent_test';
   env.DATABASE_URL = url.href;

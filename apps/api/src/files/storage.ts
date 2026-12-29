@@ -9,6 +9,8 @@ export class BadFile extends Error {}
 
 const FOLDERS = { photos: join(env.STORAGE_DIR, 'photos'), licences: join(env.STORAGE_DIR, 'licences') };
 export const pathOf = (folder: keyof typeof FOLDERS, file: string) => join(FOLDERS[folder], file);
+/** For sending a file to a browser. Express won't read outside `root`. */
+export const rootOf = (folder: keyof typeof FOLDERS) => ({ root: FOLDERS[folder], cacheControl: false });
 
 async function put(folder: keyof typeof FOLDERS, file: string, data: Buffer) {
   await mkdir(FOLDERS[folder], { recursive: true });

@@ -1,0 +1,49 @@
+import { Body, Controller, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { z } from 'zod';
+import { Me, Only } from '../auth/access';
+import type { SessionUser } from '../auth/sessions';
+import { Limit } from '../common/limits';
+import { isoDate, text, today, Valid } from '../common/validate';
+import { VisitsService } from './visits.service';
+
+const Ask = z.strictObject({
+  propertyId: z.string().max(40), roomTypeId: z.string({ error: 'Choose a room type.' }).min(1, 'Choose a room type.').max(40),
+  startsAt: z.iso.datetime({ offset: true, error: 'Choose a day and time.' }).transform((s) => new Date(s)),
+  notes: z.string().trim().max(500, 'Keep your note under 500 characters.').default(''),
+});
+const Answer = z.enum(['confirm', 'decline', 'cancel', 'complete', 'no-show']);
+const MoveInForm = z.strictObject({
+  roomTypeId: z.string({ error: 'Choose a room type.' }).min(1, 'Choose a room type.').max(40),
+  date: isoDate('the move-in date').refine((d) => d <= today(), 'Confirm after the move-in has happened.'),
+});
+const stars = z.number({ error: 'Choose a rating from 1 to 5.' }).int().min(1, 'Choose a rating from 1 to 5.').max(5);
+const ReviewForm = z.strictObject({ cleanliness: stars, food: stars.nullable(), safety: stars, owner: stars, value: stars, text: text('your review', 20, 1500) });
+export type AskInput = z.infer<typeof Ask>;
+export type Move = z.infer<typeof Answer>;
+export type MoveInInput = z.infer<typeof MoveInForm>;
+export type ReviewInput = z.infer<typeof ReviewForm>;
+
+@Only('TENANT', 'OWNER')
+@Controller('visits')
+export class VisitsController {
+  constructor(private readonly visits: VisitsService) {}
+
+  @Get()
+  list(@Me() me: SessionUser) { return this.visits.list(me); }
+
+  @Only('TENANT')
+  @Limit(20, 60)
+  @Post()
+  ask(@Me() me: SessionUser, @Body(new Valid(Ask)) body: AskInput) { return this.visits.ask(me, body); }
+
+  @HttpCode(200)
+  @Post(':id/:move')
+  move(@Me() me: SessionUser, @Param('id') id: string, @Param('move', new Valid(Answer)) move: Move) { return this.visits.move(me, id, move); }
+
+  @Put(':id/move-in')
+  moveIn(@Me() me: SessionUser, @Param('id') id: string, @Body(new Valid(MoveInForm)) body: MoveInInput) { return this.visits.moveIn(me, id, body); }
+
+  @Only('TENANT')
+  @Put(':id/review')
+  review(@Me() me: SessionUser, @Param('id') id: string, @Body(new Valid(ReviewForm)) body: ReviewInput) { return this.visits.review(me, id, body); }
+}
