@@ -33,7 +33,7 @@ type Row = Prisma.PropertyGetPayload<{ select: typeof card }>;
 
 const priced = (p: Row) => p.rooms.map((r) => ({ ...r, allInPaise: allIn(r, p.charges) })).sort((a, b) => a.allInPaise - b.allInPaise);
 
-/** A PG matches when one room type meets every filter. That room is the one the card shows. */
+/** A home matches when one room type meets every filter. That room is the one the card shows. */
 function toCard(p: Row, f: FiltersInput = {}) {
   const fits = priced(p).filter((r) => (!f.sharing || r.sharing === f.sharing) && (!f.ac || r.ac) && (!f.available || r.availableBeds > 0) && (!f.max || r.allInPaise <= f.max * 100));
   const room = fits.find((r) => r.availableBeds > 0) ?? fits[0];
@@ -49,7 +49,7 @@ export class PublicService {
   constructor(private readonly db: Db) {}
 
   async search(f: FiltersInput) {
-    // Prices are worked out here, not in the database. Fine for a pilot; move to SQL past about a thousand PGs.
+    // Prices are worked out here, not in the database. Fine for a pilot; move to SQL past about a thousand homes.
     const rows = await this.db.property.findMany({ where: { ...isPublic(), city: f.city, locality: f.locality, genderType: f.gender, food: f.food }, select: card });
     return rows.flatMap((p) => toCard(p, f) ?? [])
       .sort((a, b) => Number(b.room.availableBeds > 0) - Number(a.room.availableBeds > 0) || a.room.allInPaise - b.room.allInPaise);
@@ -60,7 +60,7 @@ export class PublicService {
       where: { id, ...isPublic() },
       select: { ...card, description: true, address: true, pinCode: true, amenities: true, houseRules: true, noticeDays: true },
     });
-    if (!p) throw new NotFoundException('This PG isn’t listed right now.');
+    if (!p) throw new NotFoundException('This home isn’t listed right now.');
     const reviews = await this.db.review.findMany({
       where: { status: 'PUBLISHED', moveIn: { visit: { propertyId: id } } }, orderBy: { createdAt: 'desc' },
       select: { id: true, cleanliness: true, food: true, safety: true, owner: true, value: true, text: true, createdAt: true, moveIn: { select: { date: true, visit: { select: { tenant: { select: { name: true } } } } } } },
@@ -104,7 +104,7 @@ export class PublicController {
   @Only('TENANT')
   @Put('saved/:id')
   async save(@Me() me: SessionUser, @Param('id') propertyId: string) {
-    if (!await this.db.property.count({ where: { id: propertyId, ...isPublic() } })) throw new NotFoundException('This PG isn’t listed right now.');
+    if (!await this.db.property.count({ where: { id: propertyId, ...isPublic() } })) throw new NotFoundException('This home isn’t listed right now.');
     const key = { userId: me.id, propertyId };
     await this.db.savedProperty.upsert({ where: { userId_propertyId: key }, create: key, update: {} });
     return { saved: true };

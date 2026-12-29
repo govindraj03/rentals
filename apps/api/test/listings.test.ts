@@ -12,7 +12,7 @@ afterAll(() => ctx.app.close());
 const visitor = () => request(ctx.http);
 const isLive = async (id: string) => (await visitor().get(`/api/properties/${id}`)).status === 200;
 
-test('a PG is public only after an admin approves it', async () => {
+test('a home is public only after an admin approves it', async () => {
   const id = await draft(owner);
   expect(await isLive(id)).toBe(false);
   await approve(admin, id).then((r) => expect(r.status).toBe(409)); // still a draft
@@ -41,7 +41,7 @@ test('public answers never include the owner’s details or licence files', asyn
   }
 });
 
-test('an incomplete PG can’t be submitted', async () => {
+test('an incomplete home can’t be submitted', async () => {
   const { body: { id } } = await owner.post('/api/owner/properties').send({ name: 'Empty' });
   const res = await owner.post(`/api/owner/properties/${id}/submit`).expect(400);
   expect(res.body.message).toContain('trade licence');
@@ -73,7 +73,7 @@ test('an admin can’t approve something the owner changed meanwhile', async () 
   await admin.post(`/api/admin/properties/${id}/approve`).send({ revision: seen.revision, checks: [] }).expect(409);
 });
 
-test('changing the address, licence, rent or a compulsory charge hides a live PG until it’s reviewed again', async () => {
+test('changing the address, licence, rent or a compulsory charge hides a live home until it’s reviewed again', async () => {
   const id = await live(owner, admin);
   const url = `/api/owner/properties/${id}`;
   const { body: p } = await owner.get(url);
@@ -95,7 +95,7 @@ test('changing the address, licence, rent or a compulsory charge hides a live PG
   }
 });
 
-test('a rejected PG tells the owner why and can be sent again', async () => {
+test('a rejected home tells the owner why and can be sent again', async () => {
   const id = await draft(owner);
   await owner.post(`/api/owner/properties/${id}/submit`);
   const { body: p } = await admin.get(`/api/admin/properties/${id}`);
@@ -105,7 +105,7 @@ test('a rejected PG tells the owner why and can be sent again', async () => {
   await owner.post(`/api/owner/properties/${id}/submit`).expect(200);
 });
 
-test('a PG disappears when its trade licence expires, and works through its last day', async () => {
+test('a home disappears when its trade licence expires, and works through its last day', async () => {
   const id = await live(owner, admin);
   const set = (day: string) => ctx.db.licence.updateMany({ where: { propertyId: id }, data: { expiresOn: new Date(`${day}T00:00:00Z`) } });
   await set(today()); expect(await isLive(id)).toBe(true);
@@ -113,7 +113,7 @@ test('a PG disappears when its trade licence expires, and works through its last
   expect((await visitor().get('/api/properties')).text).not.toContain(id);
 });
 
-test('suspending an owner or a PG hides it at once', async () => {
+test('suspending an owner or a home hides it at once', async () => {
   const bad = await ctx.as('OWNER');
   const id = await live(bad, admin);
   await admin.post(`/api/admin/users/${bad.user.id}/suspend`).send({ reason: 'Fake papers' }).expect(200);
@@ -128,7 +128,7 @@ test('suspending an owner or a PG hides it at once', async () => {
   await admin.post(`/api/admin/users/${admin.user.id}/suspend`).send({ reason: 'Oops, me' }).expect(404);
 });
 
-test('owners can’t see or touch another owner’s PG', async () => {
+test('owners can’t see or touch another owner’s home', async () => {
   const id = await draft(owner);
   const url = `/api/owner/properties/${id}`;
   await other.get(url).expect(404);
@@ -139,7 +139,7 @@ test('owners can’t see or touch another owner’s PG', async () => {
   await other.post(`${url}/photos`).field('takenOn', today()).attach('file', await picture(), 'a.jpg').expect(404);
   expect((await licence(other, id)).status).toBe(404);
   expect((await other.get('/api/owner/properties')).text).not.toContain(id);
-  // Someone else's room can't be pulled into your own PG.
+  // Someone else's room can't be pulled into your own home.
   const mine = await draft(other);
   const { body: p } = await owner.get(url);
   await other.put(`/api/owner/properties/${mine}/rooms`).send({ rooms: [{ ...room, id: p.rooms[0].id }] }).expect(400);
@@ -175,7 +175,7 @@ test('licence files open only for that owner and admins, through a link that exp
   expect(await ctx.db.auditLog.count({ where: { action: 'OPENED_LICENCE', entityId: id, actorId: admin.user.id } })).toBe(1);
 });
 
-test('photos of a PG that isn’t live are private', async () => {
+test('photos of a home that isn’t live are private', async () => {
   const id = await draft(owner);
   const url = `/api/files/photos/${(await owner.get(`/api/owner/properties/${id}`)).body.photos[0].file}/small`;
   await visitor().get(url).expect(404);
@@ -235,7 +235,7 @@ test('every filter narrows the search', async () => {
   await visitor().get('/api/properties?status=DRAFT').expect(400);
 });
 
-test('tenants save only live PGs, and see only their own list', async () => {
+test('tenants save only live homes, and see only their own list', async () => {
   const id = await live(owner, admin);
   await tenant.put(`/api/saved/${id}`).expect(200);
   await tenant.put(`/api/saved/${await draft(owner)}`).expect(404);

@@ -1,4 +1,4 @@
-// Adds clearly labelled demo accounts and PGs. Run with: npm run setup
+// Adds clearly labelled demo accounts and homes. Run with: npm run setup
 import { type Food, type GenderType, type LicenceType, PrismaClient, type PropertyStatus } from '@prisma/client';
 import { hashPassword } from '../auth/passwords';
 import { env, isProduction } from '../common/env';
@@ -57,9 +57,9 @@ const demos: Demo[] = [
     amenities: ['Wi-Fi', 'Washing machine'], about: 'Submitted and waiting for an admin to check the documents.', rules: 'Gate closes at 10 pm.',
     rooms: [[2, false, true, 9200, 18400, 8, 4]], charges: [['Food', 2500, true, 'MONTHLY']] },
   { name: 'Demo: Kothanur Homes', photos: ['corner', 'bunks', 'table'], locality: 'Kothanur', pin: '560077', address: 'Demo address 8', gender: 'MEN', food: 'NONE', status: 'REJECTED', notice: 30,
-    reason: 'The address on the trade licence doesn’t match this PG. Upload the licence for this address.',
+    reason: 'The address on the trade licence doesn’t match this home. Upload the licence for this address.',
     amenities: ['Wi-Fi'], about: 'Rejected, so you can see what the owner is asked to fix.', rules: '', rooms: [[3, false, false, 5200, 10400, 9, 9]], charges: [] },
-  { name: 'Demo: Expired Licence PG', photos: ['bunks', 'corner', 'verandah'], locality: 'Nagavara', pin: '560045', address: 'Demo address 9', gender: 'MEN', food: 'NONE', status: 'APPROVED', notice: 30, tradeExpires: -5,
+  { name: 'Demo: Expired Licence Home', photos: ['bunks', 'corner', 'verandah'], locality: 'Nagavara', pin: '560045', address: 'Demo address 9', gender: 'MEN', food: 'NONE', status: 'APPROVED', notice: 30, tradeExpires: -5,
     amenities: ['Wi-Fi'], about: 'Approved, but hidden from search because its trade licence has expired.', rules: '', rooms: [[2, false, true, 7000, 14000, 6, 3]], charges: [] },
   { name: 'Demo: Gachibowli Nest', photos: ['lounge', 'sunny', 'dining'], city: 'Hyderabad', locality: 'Gachibowli', pin: '500032', address: 'Demo address 10', gender: 'COLIVING', food: 'BOTH', status: 'APPROVED', notice: 30, owner: 1,
     amenities: ['Wi-Fi', 'Washing machine', 'Power backup'], about: 'Shared floors with a common lounge and three meals a day.', rules: 'Visitors are welcome until 8 pm.',
@@ -67,7 +67,7 @@ const demos: Demo[] = [
   { name: 'Demo: Hinjawadi House', photos: ['window', 'table', 'chai'], city: 'Pune', locality: 'Hinjawadi', pin: '411057', address: 'Demo address 11', gender: 'MEN', food: 'VEG', status: 'APPROVED', notice: 30, owner: 1,
     amenities: ['Wi-Fi', 'Washing machine', 'Power backup'], about: 'Plain, bright rooms with home-style vegetarian food.', rules: 'Visitors are welcome until 8 pm.',
     rooms: [[2, true, true, 9500, 19000, 10, 3], [3, false, true, 7500, 15000, 9, 2]], charges: [['Food', 2300, true, 'MONTHLY']] },
-  { name: 'Demo: Laxmi Nagar Study PG', photos: ['linen', 'table', 'plants'], city: 'Delhi', locality: 'Laxmi Nagar', pin: '110092', address: 'Demo address 12', gender: 'WOMEN', food: 'NONE', status: 'APPROVED', notice: 30, owner: 1,
+  { name: 'Demo: Laxmi Nagar Study Home', photos: ['linen', 'table', 'plants'], city: 'Delhi', locality: 'Laxmi Nagar', pin: '110092', address: 'Demo address 12', gender: 'WOMEN', food: 'NONE', status: 'APPROVED', notice: 30, owner: 1,
     amenities: ['Wi-Fi', 'Washing machine', 'Power backup'], about: 'Quiet rooms with a desk for each person.', rules: 'Visitors are welcome until 8 pm.',
     rooms: [[2, true, true, 9000, 18000, 10, 3], [3, false, true, 7000, 14000, 9, 2]], charges: [['Electricity (fixed)', 600, true, 'MONTHLY']] },
 ];

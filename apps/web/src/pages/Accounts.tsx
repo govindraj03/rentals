@@ -40,7 +40,7 @@ export function SignUp() {
     <Page title="Create an account" narrow>
       <form className="grid gap-5" noValidate onSubmit={onSubmit(({ name, email, phone, password }) =>
         run(async () => setUser((await api<{ user: User }>('POST', `/auth/signup/${kind}`, { name, email, phone, password })).user)))}>
-        <Choice label="I want to" name="kind" value={kind} options={{ tenant: 'Find a PG', owner: 'List my PG' }} onChange={(as) => setParams({ as }, { replace: true, state })} />
+        <Choice label="I want to" name="kind" value={kind} options={{ tenant: 'Find a home', owner: 'List my home' }} onChange={(as) => setParams({ as }, { replace: true, state })} />
         <Field label="Your name" name="name" autoComplete="name" error={fields.name} />
         <Field label="Email" name="email" type="email" autoComplete="email" error={fields.email} />
         <Field label="Mobile number" name="phone" type="tel" autoComplete="tel" error={fields.phone}

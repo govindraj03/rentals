@@ -3,7 +3,7 @@ import sharp from 'sharp';
 
 const LABEL = '<svg xmlns="http://www.w3.org/2000/svg" width="330" height="64"><rect width="330" height="64" rx="32" fill="#22261f"/><text x="165" y="42" text-anchor="middle" font-family="Arial, Helvetica, DejaVu Sans, sans-serif" font-size="30" fill="#fff">Placeholder photo</text></svg>';
 
-/** A stock photo (Unsplash) that stands in for a demo PG. The label is part of the picture, so it can't be lost. */
+/** A stock photo (Unsplash) that stands in for a demo home. The label is part of the picture, so it can't be lost. */
 export const placeholderPhoto = async (name: string) => {
   const base = await sharp(join(__dirname, '../../demo-photos', `${name}.jpg`)).resize(1200, 900, { fit: 'cover' }).toBuffer();
   return sharp(base).composite([{ input: Buffer.from(LABEL), left: 435, top: 800 }]).jpeg({ quality: 90 }).toBuffer();

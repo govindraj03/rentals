@@ -58,7 +58,7 @@ function Item({ v, owner, reload }: { v: Visit; owner: boolean; reload: () => vo
   return (
     <li className="rounded-3xl bg-white p-4 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2"><h3>{dayTime(v.startsAt)}</h3><Tag tone={stale || m?.movedOutAt ? 'plain' : tone(v.status)}>{stale ? 'No answer in time' : m?.movedOutAt ? 'Moved out' : moved ? 'Moved in' : v.status === 'REQUESTED' && owner ? 'Needs your answer' : VISIT[v.status]}</Tag></div>
-      <p className="mt-2"><strong>{owner ? v.property.name : <Link className="underline" to={`/pg/${v.property.id}`}>{v.property.name}</Link>}</strong>{v.property.isDemo && <> <DemoTag /></>}<br />{roomName(v.roomType)}, {v.property.locality}, {v.property.city}</p>
+      <p className="mt-2"><strong>{owner ? v.property.name : <Link className="underline" to={`/home/${v.property.id}`}>{v.property.name}</Link>}</strong>{v.property.isDemo && <> <DemoTag /></>}<br />{roomName(v.roomType)}, {v.property.locality}, {v.property.city}</p>
       <p className="mt-2">{owner ? 'Tenant' : 'Owner'}: {v.with.name}{v.with.phone ? <>, <a className="font-semibold underline" href={`tel:+91${v.with.phone}`}>{v.with.phone}</a></> : v.status === 'REQUESTED' && !past && <span className="text-soft">. {owner ? 'You both see each other’s number once you confirm.' : 'You’ll see their number once they confirm.'}</span>}</p>
       {!owner && v.with.phone && <p className="mt-1">{v.property.address}, {v.property.locality}, {v.property.city}</p>}
       {v.notes && <p className="mt-2 text-soft">Note: {v.notes}</p>}
@@ -97,7 +97,7 @@ export function Visits({ owner = false }: { owner?: boolean }) {
   return (
     <Page title={title}>
       {state?.asked && <Note tone="good" className="mb-6">Request sent to {state.asked}. We’ll email you when the owner answers.</Note>}
-      {!data.length ? <Empty title="No visits yet">{owner ? <p>When a tenant asks to see one of your live PGs, the request shows up here.</p> : <><p>Find a PG you like and pick a time. Visits are free.</p><LinkButton to="/search">Find a PG</LinkButton></>}</Empty> : (
+      {!data.length ? <Empty title="No visits yet">{owner ? <p>When a tenant asks to see one of your live homes, the request shows up here.</p> : <><p>Find a home you like and pick a time. Visits are free.</p><LinkButton to="/search">Find a home</LinkButton></>}</Empty> : (
         <div className="grid gap-10">
           {soon.length > 0 && <section><h2 className="mb-4">Coming up</h2><ul className="grid gap-4 lg:grid-cols-2">{soon.map((v) => <Item key={v.id} v={v} owner={owner} reload={reload} />)}</ul></section>}
           {rest.length > 0 && <section><h2 className="mb-4">Past and closed</h2><ul className="grid gap-4 lg:grid-cols-2">{rest.map((v) => <Item key={v.id} v={v} owner={owner} reload={reload} />)}</ul></section>}
@@ -109,13 +109,13 @@ export function Visits({ owner = false }: { owner?: boolean }) {
 
 export function Saved() {
   const { data, error, reload } = useGet<{ cards: PgCard[]; hidden: number }>('/saved', true);
-  if (error) return <Page title="Saved PGs"><Failed error={error} retry={reload} /></Page>;
+  if (error) return <Page title="Saved homes"><Failed error={error} retry={reload} /></Page>;
   if (!data) return <Loading />;
   return (
-    <Page title="Saved PGs">
-      {data.hidden > 0 && <Note className="mb-6">{plural(data.hidden, 'saved PG')} {data.hidden === 1 ? 'isn’t' : 'aren’t'} listed right now. {data.hidden === 1 ? 'It comes' : 'They come'} back here if we approve {data.hidden === 1 ? 'it' : 'them'} again.</Note>}
+    <Page title="Saved homes">
+      {data.hidden > 0 && <Note className="mb-6">{plural(data.hidden, 'saved home')} {data.hidden === 1 ? 'isn’t' : 'aren’t'} listed right now. {data.hidden === 1 ? 'It comes' : 'They come'} back here if we approve {data.hidden === 1 ? 'it' : 'them'} again.</Note>}
       <h2 className="sr-only">Your list</h2>
-      {data.cards.length ? <Cards pgs={data.cards} /> : <Empty title="Nothing saved yet"><p>Save a PG to compare it later.</p><LinkButton to="/search">Find a PG</LinkButton></Empty>}
+      {data.cards.length ? <Cards pgs={data.cards} /> : <Empty title="Nothing saved yet"><p>Save a home to compare it later.</p><LinkButton to="/search">Find a home</LinkButton></Empty>}
     </Page>
   );
 }

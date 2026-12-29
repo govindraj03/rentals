@@ -29,6 +29,11 @@ async function logIn(page: Page, email: string) {
   await page.getByRole('button', { name: 'Log in' }).click();
   await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
 }
+/** Waits until it's done. Opening a page straight away can cancel the request. */
+async function logOut(page: Page) {
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(0);
+}
 async function signUp(page: Page, path: string, name: string, phone: string) {
   await page.goto(path);
   await page.getByLabel('Your name').fill(name);
@@ -39,7 +44,7 @@ async function signUp(page: Page, path: string, name: string, phone: string) {
   await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
 }
 
-test('an owner lists a PG, an admin approves it, a tenant visits, moves in and reviews', async ({ browser, viewport }, info) => {
+test('an owner lists a home, an admin approves it, a tenant visits, moves in and reviews', async ({ browser, viewport }, info) => {
   test.setTimeout(120_000);
   const tag = `${info.project.name}${Date.now()}`;
   const pgName = `Jasmine House ${tag}`;
@@ -47,8 +52,8 @@ test('an owner lists a PG, an admin approves it, a tenant visits, moves in and r
 
   // Owner fills in the form.
   await signUp(owner, '/signup?as=owner', `Owner ${tag}`, '9811111111');
-  await owner.getByRole('link', { name: 'Add a PG' }).click();
-  await owner.getByLabel('Name of your PG').fill(pgName);
+  await owner.getByRole('link', { name: 'Add a home' }).click();
+  await owner.getByLabel('Name of your home').fill(pgName);
   await owner.getByRole('button', { name: 'Save and continue' }).click();
   await owner.getByLabel('Address').fill('12 Lake Road');
   await owner.getByRole('button', { name: 'Save draft' }).click();
@@ -60,7 +65,7 @@ test('an owner lists a PG, an admin approves it, a tenant visits, moves in and r
   await owner.getByLabel('PIN code').fill('560092');
   await owner.getByText('Women only').click();
   await owner.getByText('No food', { exact: true }).click();
-  await owner.getByLabel('Describe your PG').fill('A quiet house near the lake.');
+  await owner.getByLabel('Describe your home').fill('A quiet house near the lake.');
   await good(owner);
   await owner.getByRole('button', { name: 'Save and continue' }).click();
 
@@ -94,11 +99,11 @@ test('an owner lists a PG, an admin approves it, a tenant visits, moves in and r
   await good(owner);
   await owner.getByRole('button', { name: 'Next: Check and send' }).click();
   await owner.getByRole('button', { name: 'Send for checking' }).click();
-  await expect(owner.getByText('We have your PG')).toBeVisible();
+  await expect(owner.getByText('We have your home')).toBeVisible();
 
   // Not public yet. The admin checks the licence and approves.
   await tenant.goto('/search?locality=Sahakar+Nagar');
-  await expect(tenant.getByText(/^\d+ PGs?/)).toBeVisible();
+  await expect(tenant.getByText(/^\d+ homes?/)).toBeVisible();
   await expect(tenant.getByText(pgName)).toHaveCount(0);
   await logIn(admin, 'admin@demo.test');
   await admin.getByRole('link', { name: pgName }).click();
@@ -126,7 +131,7 @@ test('an owner lists a PG, an admin approves it, a tenant visits, moves in and r
   await tenant.getByLabel('Mobile number').fill('9822222222');
   await tenant.getByLabel('Password').fill(PASSWORD);
   await tenant.getByRole('button', { name: 'Create account' }).click();
-  await tenant.waitForURL(/\/pg\//);
+  await tenant.waitForURL(/\/home\//);
   await tenant.getByRole('button', { name: 'Book a free visit' }).click();
   await expect(tenant.getByRole('heading', { name: 'Book a free visit' })).toBeVisible();
   await good(tenant);
@@ -190,7 +195,7 @@ test('filters live in the address, so a search can be shared and survives a relo
   await page.getByLabel('City').selectOption('Bengaluru');
   await page.getByLabel('Locality').selectOption('Nagavara');
   await page.getByLabel('Most you’ll pay a month').selectOption('13000');
-  await page.getByRole('button', { name: 'Find a PG' }).click();
+  await page.getByRole('button', { name: 'Find a home' }).click();
   await expect(page).toHaveURL('/search?city=Bengaluru&locality=Nagavara&max=13000');
   await expect(page.getByRole('link', { name: 'Demo: Rain Tree House' })).toBeVisible();
   await expect(page.getByText('Expired Licence')).toHaveCount(0);
@@ -199,16 +204,16 @@ test('filters live in the address, so a search can be shared and survives a relo
   await page.getByText('Men only', { exact: true }).last().click();
   if (small) await page.getByRole('button', { name: /^Show/ }).click();
   await expect(page).toHaveURL(/gender=MEN/);
-  await expect(page.getByRole('heading', { name: 'No PG fits all of that' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No home fits all of that' })).toBeVisible();
   await good(page);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'No PG fits all of that' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No home fits all of that' })).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).first().click();
-  await expect(page.getByText(/^\d+ PGs/)).toBeVisible();
+  await expect(page.getByText(/^\d+ homes/)).toBeVisible();
   await good(page);
-  // Another city shows only its own PGs, and an area from the old city isn't kept.
+  // Another city shows only its own homes, and an area from the old city isn't kept.
   await page.getByLabel('City').selectOption('Hyderabad');
-  await expect(page.getByRole('heading', { level: 1, name: 'PGs in Hyderabad' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Homes in Hyderabad' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Demo: Gachibowli Nest' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Demo: Rain Tree House' })).toHaveCount(0);
 });
@@ -218,25 +223,25 @@ test('a very long name wraps instead of widening the page', async ({ page }) => 
   const { id } = await db.property.findFirstOrThrow({ where: { licences: { some: { number: 'DEMO-TRADE-007' } } } });
   await db.property.update({ where: { id }, data: { name: long } });
   await logIn(page, 'admin@demo.test');
-  for (const path of ['/admin', `/admin/pg/${id}`]) {
+  for (const path of ['/admin', `/admin/home/${id}`]) {
     await page.goto(path);
     await expect(page.getByText(long).first()).toBeVisible();
     await good(page);
   }
-  await page.getByRole('button', { name: 'Log out' }).click();
+  await logOut(page);
   await logIn(page, 'owner@demo.test');
   await expect(page.getByText(long)).toBeVisible();
   await good(page);
-  await page.goto(`/owner/pg/${id}/basics`);
+  await page.goto(`/owner/home/${id}/basics`);
   await expect(page.getByRole('heading', { level: 1, name: long })).toBeVisible();
   await good(page);
 });
 
-test('a PG with an expired trade licence is never called live', async ({ page }) => {
-  const { id } = await db.property.findFirstOrThrow({ where: { name: 'Demo: Expired Licence PG' } });
+test('a home with an expired trade licence is never called live', async ({ page }) => {
+  const { id } = await db.property.findFirstOrThrow({ where: { name: 'Demo: Expired Licence Home' } });
   await logIn(page, 'owner@demo.test');
-  await expect(page.getByRole('heading', { level: 1, name: 'My PGs' })).toBeVisible();
-  await page.goto(`/owner/pg/${id}/rooms`);
+  await expect(page.getByRole('heading', { level: 1, name: 'My homes' })).toBeVisible();
+  await page.goto(`/owner/home/${id}/rooms`);
   await expect(page.getByText('Hidden', { exact: true })).toBeVisible();
   await expect(page.getByText('Live', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -252,11 +257,11 @@ test('the sharing choices stay on one line on a wide screen', async ({ page }) =
 });
 
 test('a bed filled or vacated shows on a page someone already has open', async ({ page, browser }, info) => {
-  // Each width uses its own PG, because both run at the same time.
+  // Each width uses its own home, because both run at the same time.
   const name = info.project.name === 'phone' ? 'Demo: Rain Tree House' : 'Demo: Lakeside Rooms';
   const pg = await db.property.findFirstOrThrow({ where: { name }, include: { rooms: { orderBy: { rentPaise: 'asc' } } } });
   const visitor = await browser.newPage();
-  await visitor.goto(`/pg/${pg.id}`);
+  await visitor.goto(`/home/${pg.id}`);
   const count = (n: number) => visitor.getByText(new RegExp(`^${n} beds? free of ${pg.rooms[0].totalBeds}\\b`)).first();
   const free = pg.rooms[0].availableBeds;
   await expect(count(free)).toBeVisible();
@@ -279,10 +284,10 @@ test('people are kept out of pages that aren’t theirs', async ({ page }) => {
 });
 
 test('the remaining pages fit and are accessible', async ({ page }) => {
-  for (const path of ['/login', '/signup', '/forgot-password', '/for-owners', '/nope', '/pg/nope']) { await page.goto(path); if (path !== '/pg/nope') await good(page); else await expect(page.getByRole('heading', { name: 'This PG isn’t listed right now' })).toBeVisible(); }
+  for (const path of ['/login', '/signup', '/forgot-password', '/for-owners', '/nope', '/home/nope']) { await page.goto(path); if (path !== '/home/nope') await good(page); else await expect(page.getByRole('heading', { name: 'This home isn’t listed right now' })).toBeVisible(); }
   await logIn(page, 'admin@demo.test');
   for (const path of ['/admin', '/admin/numbers', '/admin/move-ins', '/admin/reviews', '/admin/users', '/admin/log']) { await page.goto(path); await expect(page.getByText('Loading…')).toHaveCount(0); await good(page); }
-  await page.getByRole('button', { name: 'Log out' }).click();
+  await logOut(page);
   await logIn(page, 'owner@demo.test');
   await good(page);
 });

@@ -7,7 +7,7 @@ import type { ApproveInput, FeeInput, RejectInput } from './admin.controller';
 
 type Tx = Prisma.TransactionClient;
 const contact = { select: { id: true, name: true, email: true, phone: true, suspended: true } } as const;
-const STALE = 'The owner changed this PG while you were looking at it. Refresh and check it again.';
+const STALE = 'The owner changed this home while you were looking at it. Refresh and check it again.';
 const BOTH = { confirmedByTenantAt: { not: null }, confirmedByOwnerAt: { not: null } } satisfies Prisma.MoveInWhereInput;
 
 @Injectable()
@@ -29,12 +29,12 @@ export class AdminService {
       rooms: { orderBy: { rentPaise: 'asc' } }, charges: { orderBy: { id: 'asc' } }, photos: { orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] }, owner: contact,
       licences: { select: { id: true, type: true, number: true, expiresOn: true, checkStatus: true, checkedAt: true, checklist: true, checkedBy: { select: { name: true } } } },
     } });
-    if (!p) throw new NotFoundException('We couldn’t find that PG.');
+    if (!p) throw new NotFoundException('We couldn’t find that home.');
     const log = await tx.auditLog.findMany({ where: { entity: 'Property', entityId: id }, orderBy: { createdAt: 'desc' }, take: 50, include: { actor: { select: { name: true } } } });
     return { ...p, rooms: p.rooms.map((r) => ({ ...r, allInPaise: allIn(r, p.charges) })), missing: missing(p), required: requiredLicences(p.food), log };
   }
 
-  /** Runs one decision on a PG while nobody else can change it. */
+  /** Runs one decision on a home while nobody else can change it. */
   private decide(id: string, work: (tx: Tx, p: Awaited<ReturnType<AdminService['get']>>) => Promise<unknown>) {
     return this.db.$transaction(async (tx) => {
       await lockProperty(tx, id);
@@ -46,10 +46,10 @@ export class AdminService {
   approve(adminId: string, id: string, { revision, checks }: ApproveInput) {
     return this.decide(id, async (tx, p) => {
       if (p.status !== 'SUBMITTED' || p.revision !== revision) throw new ConflictException(STALE);
-      if (p.missing.length) throw new ConflictException(`This PG isn’t complete: ${p.missing.join('. ')}.`);
+      if (p.missing.length) throw new ConflictException(`This home isn’t complete: ${p.missing.join('. ')}.`);
       for (const { licenceId, checklist } of checks) {
         const licence = p.licences.find((l) => l.id === licenceId);
-        if (!licence) throw new BadRequestException('That licence isn’t part of this PG.');
+        if (!licence) throw new BadRequestException('That licence isn’t part of this home.');
         if (!CHECKLIST.every((item) => checklist.includes(item))) throw new BadRequestException('Tick every item on the licence checklist before approving.');
         await tx.licence.update({ where: { id: licenceId }, data: { checkStatus: 'PASSED', checkedById: adminId, checkedAt: new Date(), checklist: [...CHECKLIST] } });
         licence.checkStatus = 'PASSED';
@@ -72,7 +72,7 @@ export class AdminService {
 
   async suspend(adminId: string, id: string, reason: string) {
     const result = await this.decide(id, async (tx, p) => {
-      if (p.status !== 'APPROVED' && p.status !== 'SUBMITTED') throw new ConflictException('Only a live or submitted PG can be suspended.');
+      if (p.status !== 'APPROVED' && p.status !== 'SUBMITTED') throw new ConflictException('Only a live or submitted home can be suspended.');
       await tx.property.update({ where: { id }, data: { status: 'SUSPENDED', rejectionReason: reason } });
       await this.audit(tx, adminId, 'SUSPENDED', 'Property', id, reason);
     });
@@ -80,10 +80,10 @@ export class AdminService {
     return result;
   }
 
-  /** A suspended PG goes back in the queue, not straight back online. */
+  /** A suspended home goes back in the queue, not straight back online. */
   restore(adminId: string, id: string) {
     return this.decide(id, async (tx, p) => {
-      if (p.status !== 'SUSPENDED') throw new ConflictException('This PG isn’t suspended.');
+      if (p.status !== 'SUSPENDED') throw new ConflictException('This home isn’t suspended.');
       await tx.property.update({ where: { id }, data: { status: 'SUBMITTED', submittedAt: new Date(), rejectionReason: null } });
       await this.audit(tx, adminId, 'RESTORED', 'Property', id, p.name);
     });
@@ -108,7 +108,7 @@ export class AdminService {
     return { suspended };
   }
 
-  /** Demo PGs are counted apart, so they never inflate the real numbers. */
+  /** Demo homes are counted apart, so they never inflate the real numbers. */
   async numbers() {
     const count = async (isDemo: boolean) => {
       const visit = { property: { isDemo } };

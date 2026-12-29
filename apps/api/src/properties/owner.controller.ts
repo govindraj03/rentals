@@ -10,7 +10,7 @@ import { isoDate, paise, text, today, Valid } from '../common/validate';
 import { OwnerService } from './owner.service';
 import { CITIES } from './cities';
 
-const name = text('the name of your PG', 2, 80);
+const name = text('the name of your home', 2, 80);
 const long = (label: string, max: number) => z.string().trim().max(max, `Keep ${label} under ${max} characters.`);
 const Create = z.strictObject({ name });
 // Blank answers are fine in a draft. Submitting checks that nothing is missing.

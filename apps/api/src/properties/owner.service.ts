@@ -36,25 +36,25 @@ export class OwnerService {
   }
 
   async create(ownerId: string, name: string) {
-    if (await this.db.property.count({ where: { ownerId } }) >= MAX_PGS) throw new ConflictException(`One account can list up to ${MAX_PGS} PGs.`);
+    if (await this.db.property.count({ where: { ownerId } }) >= MAX_PGS) throw new ConflictException(`One account can list up to ${MAX_PGS} homes.`);
     return this.db.property.create({ data: { ownerId, name }, select: { id: true } });
   }
 
   async get(ownerId: string, id: string, tx: Tx = this.db) {
     const p = await tx.property.findFirst({ where: { id, ownerId }, include: full });
-    if (!p) throw new NotFoundException('We couldn’t find that PG in your account.');
+    if (!p) throw new NotFoundException('We couldn’t find that home in your account.');
     return this.view(p);
   }
 
   /**
    * Every owner edit goes through here. `work` returns true when it changed something an admin approved
-   * (name, address, food, licence or price). A live PG is then hidden until it's reviewed again.
+   * (name, address, food, licence or price). A live home is then hidden until it's reviewed again.
    */
   private change(ownerId: string, id: string, work: (tx: Tx, old: Full) => Promise<boolean>) {
     return this.db.$transaction(async (tx) => {
       await lockProperty(tx, id);
       const old = await this.get(ownerId, id, tx);
-      if (old.status === 'SUSPENDED') throw new ConflictException('This PG is suspended, so it can’t be changed.');
+      if (old.status === 'SUSPENDED') throw new ConflictException('This home is suspended, so it can’t be changed.');
       const review = await work(tx, old);
       await tx.property.update({ where: { id }, data: {
         revision: { increment: 1 },
@@ -77,7 +77,7 @@ export class OwnerService {
   saveRooms(ownerId: string, id: string, rooms: RoomsInput) {
     return this.change(ownerId, id, async (tx, old) => {
       const keep = new Set(rooms.flatMap((r) => r.id ?? []));
-      if (keep.size !== rooms.filter((r) => r.id).length || [...keep].some((k) => !old.rooms.some((r) => r.id === k))) throw new BadRequestException('That room type isn’t part of this PG.');
+      if (keep.size !== rooms.filter((r) => r.id).length || [...keep].some((k) => !old.rooms.some((r) => r.id === k))) throw new BadRequestException('That room type isn’t part of this home.');
       const gone = old.rooms.filter((r) => !keep.has(r.id)).map((r) => r.id);
       if (gone.length && await tx.visit.count({ where: { OR: [{ roomTypeId: { in: gone } }, { moveIn: { roomTypeId: { in: gone } } }] } })) {
         throw new ConflictException('People have booked visits for a room type you removed. Set its free beds to 0 instead.');
@@ -96,14 +96,14 @@ export class OwnerService {
     });
   }
 
-  /** One bed filled (-1) or vacated (+1). Not something an admin approved, so the PG stays live. */
+  /** One bed filled (-1) or vacated (+1). Not something an admin approved, so the home stays live. */
   changeBeds(ownerId: string, id: string, roomId: string, change: 1 | -1) {
     return this.db.$transaction(async (tx) => {
       await lockProperty(tx, id);
       const old = await this.get(ownerId, id, tx);
-      if (old.status === 'SUSPENDED') throw new ConflictException('This PG is suspended, so it can’t be changed.');
+      if (old.status === 'SUSPENDED') throw new ConflictException('This home is suspended, so it can’t be changed.');
       const room = old.rooms.find((r) => r.id === roomId);
-      if (!room) throw new NotFoundException('That room type isn’t part of this PG.');
+      if (!room) throw new NotFoundException('That room type isn’t part of this home.');
       const count = await tx.$executeRaw`UPDATE "RoomType" SET "availableBeds" = "availableBeds" + ${change} WHERE id = ${roomId} AND "availableBeds" + ${change} BETWEEN 0 AND "totalBeds"`;
       if (!count) throw new ConflictException(change < 0 ? 'No free beds are left in that room type.' : 'All beds in that room type are already free.');
       return this.get(ownerId, id, tx);
@@ -135,7 +135,7 @@ export class OwnerService {
     let file: string | undefined;
     const result = await this.change(ownerId, id, async (tx, old) => {
       const photo = old.photos.find((p) => p.id === photoId);
-      if (!photo) throw new NotFoundException('That photo isn’t part of this PG.');
+      if (!photo) throw new NotFoundException('That photo isn’t part of this home.');
       if (old.status !== 'DRAFT' && old.photos.length <= 3) throw new ConflictException('Keep at least 3 photos. Add a new one before removing this.');
       file = photo.file;
       await tx.photo.delete({ where: { id: photoId } });
@@ -164,7 +164,7 @@ export class OwnerService {
 
   submit(ownerId: string, id: string) {
     return this.change(ownerId, id, async (tx, old) => {
-      if (old.status !== 'DRAFT' && old.status !== 'REJECTED') throw new ConflictException('This PG has already been submitted.');
+      if (old.status !== 'DRAFT' && old.status !== 'REJECTED') throw new ConflictException('This home has already been submitted.');
       const left = missing(old);
       if (left.length) throw new BadRequestException(`Before you submit: ${left.join('. ')}.`);
       await tx.property.update({ where: { id }, data: { status: 'SUBMITTED', submittedAt: new Date(), rejectionReason: null } });

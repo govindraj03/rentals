@@ -18,7 +18,7 @@ export function App() {
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="search" element={<Search />} />
-          <Route path="pg/:id" element={<PgPage />} />
+          <Route path="home/:id" element={<PgPage />} />
           <Route path="for-owners" element={<ForOwners />} />
           <Route path="login" element={<LogIn />} />
           <Route path="signup" element={<SignUp />} />
@@ -31,11 +31,11 @@ export function App() {
 
           <Route path="owner" element={<For role="OWNER"><MyPgs /></For>} />
           <Route path="owner/new" element={<For role="OWNER"><NewPg /></For>} />
-          <Route path="owner/pg/:id/:step" element={<For role="OWNER"><EditPg /></For>} />
+          <Route path="owner/home/:id/:step" element={<For role="OWNER"><EditPg /></For>} />
           <Route path="owner/visits" element={<For role="OWNER"><Visits owner /></For>} />
 
           <Route path="admin" element={<For role="ADMIN"><Queue /></For>} />
-          <Route path="admin/pg/:id" element={<For role="ADMIN"><ReviewPg /></For>} />
+          <Route path="admin/home/:id" element={<For role="ADMIN"><ReviewPg /></For>} />
           <Route path="admin/users" element={<For role="ADMIN"><Users /></For>} />
           <Route path="admin/numbers" element={<For role="ADMIN"><Numbers /></For>} />
           <Route path="admin/move-ins" element={<For role="ADMIN"><MoveIns /></For>} />

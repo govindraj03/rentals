@@ -18,7 +18,7 @@ export class Live implements NestInterceptor, OnModuleDestroy {
   private readonly open = new Map<string, number>();
   private total = 0;
 
-  /** After any saved change to a PG or a visit. Runs once the database has it. */
+  /** After any saved change to a home or a visit. Runs once the database has it. */
   intercept(context: ExecutionContext, next: CallHandler) {
     const req = context.switchToHttp().getRequest<Request>();
     const counts = req.method !== 'GET' && /^\/api\/(owner|visits|admin)\//.test(`${req.path}/`);

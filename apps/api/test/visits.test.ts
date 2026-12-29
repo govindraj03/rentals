@@ -5,7 +5,7 @@ import { at11, live, type Person } from './helpers';
 
 let ctx: Ctx, owner: Person, tenant: Person, admin: Person;
 beforeAll(async () => { ctx = await startApp(); admin = await ctx.as('ADMIN'); });
-// A new owner each time, because one owner can list 20 PGs at most.
+// A new owner each time, because one owner can list 20 homes at most.
 beforeEach(async () => { [tenant, owner] = [await ctx.as('TENANT'), await ctx.as('OWNER')]; });
 afterAll(() => ctx.app.close());
 
@@ -66,7 +66,7 @@ test('nobody else can see or change a visit', async () => {
   await admin.get('/api/visits').expect(403);
 });
 
-test('times must be sensible, and hidden or full PGs can’t be booked', async () => {
+test('times must be sensible, and hidden or full homes can’t be booked', async () => {
   const id = await live(owner, admin);
   for (const startsAt of [at11(-1), at11(40), new Date(`${today(2)}T22:00:00+05:30`).toISOString(), 'soon']) expect((await ask(tenant, id, { startsAt })).status).toBe(400);
   const elsewhere = (await roomOf(await live(owner, admin))).id;
@@ -141,7 +141,7 @@ test('a move-out can’t push the free beds above the total', async () => {
   expect((await roomOf(id)).availableBeds).toBe(4);
 });
 
-test('an owner marks beds filled or vacated one at a time, within the total, and the PG stays live', async () => {
+test('an owner marks beds filled or vacated one at a time, within the total, and the home stays live', async () => {
   const id = await live(owner, admin);
   const room = await roomOf(id);
   const beds = (who: Person, change: number) => who.post(`/api/owner/properties/${id}/rooms/${room.id}/beds`).send({ change });
@@ -210,7 +210,7 @@ test('only a confirmed move-in can be reviewed, once, and an admin can hide it',
   expect(await shown()).toHaveLength(0);
 });
 
-test('pilot numbers count real activity and keep demo PGs apart', async () => {
+test('pilot numbers count real activity and keep demo homes apart', async () => {
   const get = async () => (await admin.get('/api/admin/numbers').expect(200)).body;
   const before = await get();
   const id = await live(owner, admin);
@@ -232,7 +232,7 @@ test('pilot numbers count real activity and keep demo PGs apart', async () => {
   now = await get(); expect([now.real.feesDuePaise, now.real.feesPaidPaise]).toEqual([before.real.feesDuePaise, before.real.feesPaidPaise + 200000]);
 });
 
-test('suspending a PG cancels its upcoming visits', async () => {
+test('suspending a home cancels its upcoming visits', async () => {
   const id = await live(owner, admin);
   const { body: v } = await ask(tenant, id);
   await admin.post(`/api/admin/properties/${id}/suspend`).send({ reason: 'Complaint' }).expect(200);

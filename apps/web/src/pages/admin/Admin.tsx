@@ -14,14 +14,14 @@ export function Queue() {
   const status = (params.get('status') ?? 'SUBMITTED') as PgStatus;
   const { data, error, reload } = useGet<Row[]>(`/admin/properties?status=${encodeURIComponent(status)}`);
   return (
-    <Page title="PGs to review">
+    <Page title="Homes to review">
       <nav aria-label="Status" className="-mx-4 mb-6 flex gap-1 overflow-x-auto border-b border-line px-4">{(['SUBMITTED', 'APPROVED', 'REJECTED', 'SUSPENDED'] as const).map((s) => (
         <button key={s} type="button" aria-pressed={s === status} onClick={() => setParams({ status: s })} className="min-h-12 border-b-4 border-transparent px-3 font-medium whitespace-nowrap aria-pressed:border-green aria-pressed:font-bold">{s === 'SUBMITTED' ? 'Waiting' : STATUS[s]}</button>))}</nav>
-      {error ? <Failed error={error} retry={reload} /> : !data ? <Loading /> : !data.length ? <Empty title={status === 'SUBMITTED' ? 'Nothing is waiting' : 'None here'}>{status === 'SUBMITTED' && 'When an owner sends a PG, it shows up here, oldest first.'}</Empty> : (
+      {error ? <Failed error={error} retry={reload} /> : !data ? <Loading /> : !data.length ? <Empty title={status === 'SUBMITTED' ? 'Nothing is waiting' : 'None here'}>{status === 'SUBMITTED' && 'When an owner sends a home, it shows up here, oldest first.'}</Empty> : (
         <ul className="grid gap-3">{data.map((p) => {
           const trade = p.licences.find((l) => l.type === 'TRADE');
           return <li key={p.id} className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-3xl bg-white p-4 hover:bg-stone">
-            <div><h2 className="text-xl"><Link className="after:absolute after:inset-0" to={`/admin/pg/${p.id}`}>{p.name}</Link> {p.isDemo && <DemoTag />}</h2><p>{p.locality}, {p.city}. {p.owner.name}.{p.submittedAt && ` Sent ${day(p.submittedAt)}.`}</p></div>
+            <div><h2 className="text-xl"><Link className="after:absolute after:inset-0" to={`/admin/home/${p.id}`}>{p.name}</Link> {p.isDemo && <DemoTag />}</h2><p>{p.locality}, {p.city}. {p.owner.name}.{p.submittedAt && ` Sent ${day(p.submittedAt)}.`}</p></div>
             {trade && trade.expiresOn.slice(0, 10) < today() && <Tag tone="bad">Trade licence expired, hidden</Tag>}</li>;
         })}</ul>
       )}
@@ -31,16 +31,16 @@ export function Queue() {
 
 type LogEntry = { id: string; action: string; entity: string; entityId: string; detail: string; createdAt: string; actor: { name: string } };
 const ACTION: Record<string, string> = { APPROVED: 'approved', REJECTED: 'rejected', SUSPENDED: 'suspended', RESTORED: 'restored', CHECKED_LICENCE: 'checked a licence on', OPENED_LICENCE: 'opened a licence on', SET_FEE: 'set the fee on', HID_REVIEW: 'hid', SHOWED_REVIEW: 'showed' };
-const THING: Record<string, string> = { Property: 'a PG', User: 'a user', MoveIn: 'a move-in', Review: 'a review' };
-const LogList = ({ log }: { log: LogEntry[] }) => <ul>{log.map((l) => <li key={l.id} className="border-b border-line py-2.5"><span className="text-soft">{dayTime(l.createdAt)}</span><br />{l.actor.name} {ACTION[l.action] ?? l.action} {l.entity === 'Property' ? <Link className="underline" to={`/admin/pg/${l.entityId}`}>a PG</Link> : THING[l.entity]}{l.detail && `: ${LICENCE[l.detail as LicenceType] ?? l.detail}`}</li>)}</ul>;
+const THING: Record<string, string> = { Property: 'a home', User: 'a user', MoveIn: 'a move-in', Review: 'a review' };
+const LogList = ({ log }: { log: LogEntry[] }) => <ul>{log.map((l) => <li key={l.id} className="border-b border-line py-2.5"><span className="text-soft">{dayTime(l.createdAt)}</span><br />{l.actor.name} {ACTION[l.action] ?? l.action} {l.entity === 'Property' ? <Link className="underline" to={`/admin/home/${l.entityId}`}>a home</Link> : THING[l.entity]}{l.detail && `: ${LICENCE[l.detail as LicenceType] ?? l.detail}`}</li>)}</ul>;
 
-const CHECKS: [string, string][] = [['name', 'The name matches this PG or its owner'], ['address', 'The address matches the listing'], ['number', 'The licence number matches what the owner typed'], ['expiry', 'The expiry date matches and hasn’t passed'], ['readable', 'The document is complete and easy to read']];
+const CHECKS: [string, string][] = [['name', 'The name matches this home or its owner'], ['address', 'The address matches the listing'], ['number', 'The licence number matches what the owner typed'], ['expiry', 'The expiry date matches and hasn’t passed'], ['readable', 'The document is complete and easy to read']];
 type AdminPg = Omit<OwnerPg, 'licences'> & { revision: number; required: LicenceType[]; log: LogEntry[]; owner: { name: string; email: string; phone: string; suspended: boolean }; licences: (OwnerPg['licences'][number] & { checkedBy: { name: string } | null })[] };
 
 export function ReviewPg() {
   const { id } = useParams();
   const { data: p, error, reload } = useGet<AdminPg>(`/admin/properties/${id}`);
-  if (error) return <Page title="Review a PG"><Failed error={error} retry={reload} /></Page>;
+  if (error) return <Page title="Review a home"><Failed error={error} retry={reload} /></Page>;
   if (!p) return <Loading />;
   // A new revision starts with an empty checklist.
   return <ReviewOne key={`${p.id}${p.revision}${p.status}`} p={p} reload={reload} />;
@@ -84,20 +84,20 @@ function ReviewOne({ p, reload }: { p: AdminPg; reload: () => void }) {
           <div className="flex flex-wrap gap-3">
             {waiting && <Button disabled={busy || !ready || p.missing.length > 0} onClick={() => send('approve', { revision: p.revision, checks: p.licences.filter((l) => l.checkStatus !== 'PASSED' && full(l.id)).map((l) => ({ licenceId: l.id, checklist: ticks[l.id] })) })}>Approve and put live</Button>}
             {waiting && <Button look="warn" onClick={() => setSheet('reject')}>Reject</Button>}
-            {p.status === 'APPROVED' && <Button look="warn" onClick={() => setSheet('suspend')}>Suspend this PG</Button>}
+            {p.status === 'APPROVED' && <Button look="warn" onClick={() => setSheet('suspend')}>Suspend this home</Button>}
             {p.status === 'SUSPENDED' && <Button disabled={busy} onClick={() => send('restore')}>Put back in the queue</Button>}
           </div>
           {waiting && !ready && <p className="text-soft">Finish the checklist for every required licence to approve.</p>}
           <h2 className="mt-6">History</h2>{p.log.length ? <LogList log={p.log} /> : <p className="text-soft">Nothing yet.</p>}
         </section>
       </div>
-      <Sheet title={sheet === 'reject' ? 'Reject this PG' : 'Suspend this PG'} open={sheet !== null} onClose={() => setSheet(null)}>
+      <Sheet title={sheet === 'reject' ? 'Reject this home' : 'Suspend this home'} open={sheet !== null} onClose={() => setSheet(null)}>
         <form className="grid gap-5" noValidate onSubmit={onSubmit(({ reason }) => (sheet === 'reject' ? send('reject', { revision: p.revision, reason, failedLicenceIds: failed }) : send('suspend', { reason })))}>
           {sheet === 'suspend' && <p>It comes off the site now and its upcoming visits are cancelled.</p>}
           <Area label="Reason" name="reason" hint="The owner reads this, so say exactly what to fix." error={fields.reason} />
           {sheet === 'reject' && p.licences.length > 0 && <fieldset><legend className="font-semibold">Which documents did you not accept?</legend>{p.licences.map((l) => <Check key={l.id} label={LICENCE[l.type]} checked={failed.includes(l.id)} onChange={(e) => setFailed(e.target.checked ? [...failed, l.id] : failed.filter((x) => x !== l.id))} />)}</fieldset>}
           {error && !fields.reason && <Note tone="bad">{error}</Note>}
-          <Button type="submit" look="warn" disabled={busy}>{sheet === 'reject' ? 'Reject and tell the owner' : 'Suspend PG'}</Button>
+          <Button type="submit" look="warn" disabled={busy}>{sheet === 'reject' ? 'Reject and tell the owner' : 'Suspend home'}</Button>
         </form>
       </Sheet>
     </Page>
@@ -123,7 +123,7 @@ export function Users() {
       )}
       <Sheet title={`Suspend ${target?.name ?? ''}`} open={target !== null} onClose={() => setTarget(null)}>
         <form className="grid gap-5" noValidate onSubmit={onSubmit((v) => target && change(target, 'suspend', v))}>
-          <p>They are logged out now, their upcoming visits are cancelled, and any PGs they own come off the site.</p>
+          <p>They are logged out now, their upcoming visits are cancelled, and any homes they own come off the site.</p>
           <Field label="Reason, for the log" name="reason" error={act.fields.reason} />{act.error && !act.fields.reason && <Note tone="bad">{act.error}</Note>}
           <Button type="submit" look="warn" disabled={act.busy}>Suspend</Button>
         </form>
@@ -138,7 +138,7 @@ export function Numbers() {
   if (error) return <Page title="Pilot numbers"><Failed error={error} retry={reload} /></Page>;
   if (!data) return <Loading />;
   const rows: [string, (c: Counts) => string][] = [
-    ['PGs live now', (c) => String(c.approvedPgs)], ['Visits requested', (c) => String(c.visitsRequested)], ['Visits confirmed', (c) => String(c.visitsConfirmed)], ['Visits completed', (c) => String(c.visitsCompleted)],
+    ['Homes live now', (c) => String(c.approvedPgs)], ['Visits requested', (c) => String(c.visitsRequested)], ['Visits confirmed', (c) => String(c.visitsConfirmed)], ['Visits completed', (c) => String(c.visitsCompleted)],
     ['Move-ins', (c) => String(c.moveIns)], ['Success fees due', (c) => rupees(c.feesDuePaise)], ['Success fees paid', (c) => rupees(c.feesPaidPaise)],
   ];
   return (

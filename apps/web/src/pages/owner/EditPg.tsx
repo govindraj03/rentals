@@ -21,10 +21,10 @@ export function EditPg() {
   const act = useAction();
   const navigate = useNavigate();
   const tabs = useShowCurrent<HTMLElement>(`${step}${data?.id}`);
-  if (!ORDER.includes(step)) return <Navigate to={`/owner/pg/${id}/basics`} replace />;
-  if (error) return <Page title="Edit PG"><Failed error={error} retry={reload} /></Page>;
+  if (!ORDER.includes(step)) return <Navigate to={`/owner/home/${id}/basics`} replace />;
+  if (error) return <Page title="Edit home"><Failed error={error} retry={reload} /></Page>;
   const pg = fresh?.id === id ? fresh : data;
-  if (!pg) return <Loading what="Opening your PG" />;
+  if (!pg) return <Loading what="Opening your home" />;
   const expired = pg.status === 'APPROVED' && tradeExpired(pg);
 
   const save: StepProps['save'] = (work, stay) => {
@@ -32,18 +32,18 @@ export function EditPg() {
     void act.run(async () => {
       const next = await work();
       setFresh(next);
-      setNote(wasLive && next.status === 'SUBMITTED' ? 'Saved. This PG is hidden until we check the change.' : wasLive && !tradeExpired(next) ? 'Saved. The change is live.' : 'Saved.');
-      if (!stay && !wasLive) navigate(`/owner/pg/${id}/${ORDER[ORDER.indexOf(step) + 1]}`);
+      setNote(wasLive && next.status === 'SUBMITTED' ? 'Saved. This home is hidden until we check the change.' : wasLive && !tradeExpired(next) ? 'Saved. The change is live.' : 'Saved.');
+      if (!stay && !wasLive) navigate(`/owner/home/${id}/${ORDER[ORDER.indexOf(step) + 1]}`);
     });
   };
   const Body = { basics: Basics, rooms: Rooms, charges: Charges, photos: Photos, licences: Licences, submit: Submit }[step];
   return (
     <Page title={pg.name} action={<Tag tone={expired ? 'bad' : statusTone(pg.status)}>{expired ? 'Hidden' : STATUS[pg.status]}</Tag>}>
       {pg.status === 'REJECTED' && <Note tone="bad" className="mb-5"><strong>What to fix:</strong> {pg.rejectionReason}</Note>}
-      {pg.status === 'SUSPENDED' && <Note tone="bad" className="mb-5">This PG is suspended and can’t be changed. {pg.rejectionReason}</Note>}
-      {pg.status === 'APPROVED' && <Note className="mb-5">{expired ? 'This PG is hidden because its trade licence has expired.' : 'This PG is live. Changing the name, address, food, licence or price hides it until we check it again. Free beds, photos and the description update straight away.'}</Note>}
+      {pg.status === 'SUSPENDED' && <Note tone="bad" className="mb-5">This home is suspended and can’t be changed. {pg.rejectionReason}</Note>}
+      {pg.status === 'APPROVED' && <Note className="mb-5">{expired ? 'This home is hidden because its trade licence has expired.' : 'This home is live. Changing the name, address, food, licence or price hides it until we check it again. Free beds, photos and the description update straight away.'}</Note>}
       <nav ref={tabs} aria-label="Steps" className="-mx-4 mb-7 overflow-x-auto border-b border-line px-4"><ol className="flex w-max gap-1">{ORDER.map((s, i) => (
-        <li key={s}><Link to={`/owner/pg/${id}/${s}`} onClick={() => setNote(undefined)} aria-current={s === step ? 'step' : undefined} className="flex min-h-12 items-center border-b-4 border-transparent px-3 font-medium whitespace-nowrap aria-[current=step]:border-green aria-[current=step]:font-bold">{i + 1}. {STEPS[s]}</Link></li>
+        <li key={s}><Link to={`/owner/home/${id}/${s}`} onClick={() => setNote(undefined)} aria-current={s === step ? 'step' : undefined} className="flex min-h-12 items-center border-b-4 border-transparent px-3 font-medium whitespace-nowrap aria-[current=step]:border-green aria-[current=step]:font-bold">{i + 1}. {STEPS[s]}</Link></li>
       ))}</ol></nav>
       <div role="status">{note && <Note tone="good" className="mb-5">{note}</Note>}</div>
       <Body key={step} pg={pg} save={save} act={act} />
@@ -68,7 +68,7 @@ function Basics({ pg, save, act }: StepProps) {
   const text = (k: 'name' | 'description' | 'address' | 'locality' | 'pinCode' | 'houseRules' | 'noticeDays') => ({ value: f[k], error: act.fields[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
   return (
     <form className="grid max-w-2xl gap-6" noValidate onSubmit={(e) => { e.preventDefault(); save(() => api('PUT', `/owner/properties/${pg.id}/details`, { ...f, noticeDays: f.noticeDays.trim() ? Number(f.noticeDays) : null }), stays(e)); }}>
-      <Field label="Name of your PG" hint="Use the same name as your trade licence." {...text('name')} />
+      <Field label="Name of your home" hint="Use the same name as your trade licence." {...text('name')} />
       <Area label="Address" rows={2} hint="As written on your trade licence." {...text('address')} />
       <div className="grid gap-6 sm:grid-cols-2">
         <Select label="City" value={f.city} error={act.fields.city} onChange={(e) => setF({ ...f, city: e.target.value, locality: '' })}><option value="">Choose one</option>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</Select>
@@ -78,7 +78,7 @@ function Basics({ pg, save, act }: StepProps) {
       <Choice label="Who can stay?" name="gender" options={GENDER} value={f.genderType} onChange={(genderType: Gender) => setF({ ...f, genderType })} />
       <Choice label="Do you serve food?" name="food" options={FOOD} value={f.food} onChange={(food: Food) => setF({ ...f, food })} />
       {f.food && f.food !== 'NONE' && <Note>You’ll need to upload your food licence (FSSAI) in step 5.</Note>}
-      <Area label="Describe your PG" hint="What is it like to live there? Mention mealtimes, the street and who it suits." {...text('description')} />
+      <Area label="Describe your home" hint="What is it like to live there? Mention mealtimes, the street and who it suits." {...text('description')} />
       <fieldset><legend className="mb-1.5 font-semibold">What is included?</legend><div className="grid gap-x-6 sm:grid-cols-2">{[...new Set([...AMENITIES, ...pg.amenities])].map((a) => (
         <Check key={a} label={a} checked={f.amenities.includes(a)} onChange={(e) => setF({ ...f, amenities: e.target.checked ? [...f.amenities, a] : f.amenities.filter((x) => x !== a) })} />))}</div></fieldset>
       <Area label="House rules (optional)" hint="Gate timing, visitors, smoking." rows={3} {...text('houseRules')} />
@@ -196,7 +196,7 @@ function Photos({ pg, save, act }: StepProps) {
 function Next({ pg, step }: { pg: OwnerPg; step: Step }) {
   const navigate = useNavigate();
   const next = ORDER[ORDER.indexOf(step) + 1];
-  return <div><Button look="line" onClick={() => navigate(`/owner/pg/${pg.id}/${next}`)}>Next: {STEPS[next]}</Button></div>;
+  return <div><Button look="line" onClick={() => navigate(`/owner/home/${pg.id}/${next}`)}>Next: {STEPS[next]}</Button></div>;
 }
 
 export function OpenDocument({ id, children = 'Open document' }: { id: string; children?: ReactNode }) {
@@ -210,7 +210,7 @@ export function OpenDocument({ id, children = 'Open document' }: { id: string; c
 
 function Licences({ pg, save, act }: StepProps) {
   const [open, setOpen] = useState<LicenceType | null>(null);
-  const kinds: [LicenceType, string][] = [['TRADE', 'Required for every PG.'], ['FSSAI', pg.food && pg.food !== 'NONE' ? 'Required because you serve food.' : 'Only needed if you serve food.'], ['FIRE', 'Optional. We show it if we can check it.']];
+  const kinds: [LicenceType, string][] = [['TRADE', 'Required for every home.'], ['FSSAI', pg.food && pg.food !== 'NONE' ? 'Required because you serve food.' : 'Only needed if you serve food.'], ['FIRE', 'Optional. We show it if we can check it.']];
   return (
     <div className="grid max-w-2xl gap-5">
       <p>Your documents are private. Only you and the RentTent team can open them. Tenants see only that we checked them, and when.</p>
@@ -240,8 +240,8 @@ function Licences({ pg, save, act }: StepProps) {
 }
 
 function Submit({ pg, act, save }: StepProps) {
-  if (pg.status === 'SUBMITTED') return <Note tone="good">We have your PG and will check the documents. You’ll see the result on My PGs.</Note>;
-  if (pg.status === 'APPROVED') return <Note tone="good">This PG has been approved. There is nothing to send.</Note>;
+  if (pg.status === 'SUBMITTED') return <Note tone="good">We have your home and will check the documents. You’ll see the result on My homes.</Note>;
+  if (pg.status === 'APPROVED') return <Note tone="good">This home has been approved. There is nothing to send.</Note>;
   if (pg.status === 'SUSPENDED') return null;
   return (
     <div className="grid max-w-2xl gap-6">

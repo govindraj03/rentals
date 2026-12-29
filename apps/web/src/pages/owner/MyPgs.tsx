@@ -29,11 +29,11 @@ function BedCounts({ pg, reload }: { pg: OwnerPg; reload: () => void }) {
 
 export function MyPgs() {
   const { data, error, reload } = useGet<OwnerPg[]>('/owner/properties', true);
-  if (error) return <Page title="My PGs"><Failed error={error} retry={reload} /></Page>;
-  if (!data) return <Loading what="Getting your PGs" />;
+  if (error) return <Page title="My homes"><Failed error={error} retry={reload} /></Page>;
+  if (!data) return <Loading what="Getting your homes" />;
   return (
-    <Page title="My PGs" action={data.length > 0 && <LinkButton to="/owner/new">Add a PG</LinkButton>}>
-      {!data.length ? <Empty title="Add your first PG"><p>You can save a draft and finish it later. Have your trade licence and a few photos ready.</p><LinkButton to="/owner/new">Add a PG</LinkButton></Empty> : (<>
+    <Page title="My homes" action={data.length > 0 && <LinkButton to="/owner/new">Add a home</LinkButton>}>
+      {!data.length ? <Empty title="Add your first home"><p>You can save a draft and finish it later. Have your trade licence and a few photos ready.</p><LinkButton to="/owner/new">Add a home</LinkButton></Empty> : (<>
         {data.some((p) => p.status === 'APPROVED') && <p className="mb-6 max-w-2xl text-soft">When someone comes or leaves outside RentTent, tap Bed filled or Bed vacated. Move-ins and move-outs confirmed on a visit are counted for you.</p>}
         <ul className="grid gap-4 md:grid-cols-2">{data.map((p) => {
           const expired = p.status === 'APPROVED' && tradeExpired(p);
@@ -44,11 +44,11 @@ export function MyPgs() {
               <p className="mt-1.5">{p.locality ? `${p.locality}, ${p.city}` : 'No locality yet'}{prices.length > 0 && `. From ${rupees(Math.min(...prices))} all-in`}</p>
               {p.rooms.length > 0 && <p>{plural(p.rooms.reduce((n, r) => n + r.availableBeds, 0), 'bed')} free of {p.rooms.reduce((n, r) => n + r.totalBeds, 0)}</p>}
               {p.status === 'APPROVED' && <BedCounts pg={p} reload={reload} />}
-              {expired && <Note tone="bad" className="mt-3">Your trade licence has expired, so this PG is hidden. Upload the renewed one.</Note>}
+              {expired && <Note tone="bad" className="mt-3">Your trade licence has expired, so this home is hidden. Upload the renewed one.</Note>}
               {(p.status === 'REJECTED' || p.status === 'SUSPENDED') && <Note tone="bad" className="mt-3">{p.rejectionReason}</Note>}
               {p.status === 'DRAFT' && p.missing.length > 0 && <p className="mt-3 text-soft">{plural(p.missing.length, 'thing')} left to add</p>}
               <div className="mt-auto flex flex-wrap gap-3 pt-4">
-                {p.status !== 'SUSPENDED' && <LinkButton look={p.status === 'DRAFT' || p.status === 'REJECTED' || expired ? 'main' : 'line'} to={`/owner/pg/${p.id}/${expired ? 'licences' : p.status === 'APPROVED' ? 'rooms' : 'basics'}`}>{expired ? 'Upload licence' : p.status === 'DRAFT' ? 'Carry on' : p.status === 'REJECTED' ? 'Fix it' : p.status === 'APPROVED' ? 'Update beds and prices' : 'Edit'}</LinkButton>}
+                {p.status !== 'SUSPENDED' && <LinkButton look={p.status === 'DRAFT' || p.status === 'REJECTED' || expired ? 'main' : 'line'} to={`/owner/home/${p.id}/${expired ? 'licences' : p.status === 'APPROVED' ? 'rooms' : 'basics'}`}>{expired ? 'Upload licence' : p.status === 'DRAFT' ? 'Carry on' : p.status === 'REJECTED' ? 'Fix it' : p.status === 'APPROVED' ? 'Update beds and prices' : 'Edit'}</LinkButton>}
                 {!!p.visitsWaiting && <LinkButton look="line" to="/owner/visits">Answer {plural(p.visitsWaiting, 'visit request')}</LinkButton>}
               </div>
             </li>
@@ -63,9 +63,9 @@ export function NewPg() {
   const navigate = useNavigate();
   const { busy, error, fields, run } = useAction();
   return (
-    <Page title="Add a PG" narrow>
-      <form className="grid gap-5" noValidate onSubmit={onSubmit((v) => run(async () => { const { id } = await api<{ id: string }>('POST', '/owner/properties', v); navigate(`/owner/pg/${id}/basics`, { replace: true }); }))}>
-        <Field label="Name of your PG" name="name" hint="Use the same name as your trade licence." error={fields.name} />
+    <Page title="Add a home" narrow>
+      <form className="grid gap-5" noValidate onSubmit={onSubmit((v) => run(async () => { const { id } = await api<{ id: string }>('POST', '/owner/properties', v); navigate(`/owner/home/${id}/basics`, { replace: true }); }))}>
+        <Field label="Name of your home" name="name" hint="Use the same name as your trade licence." error={fields.name} />
         {error && !fields.name && <Note tone="bad">{error}</Note>}
         <Button type="submit" disabled={busy}>Save and continue</Button>
       </form>

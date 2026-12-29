@@ -15,7 +15,7 @@ const sign = (payload: string) => createHmac('sha256', env.LINK_SECRET).update(p
 export class FilesController {
   constructor(private readonly db: Db) {}
 
-  /** Photos of a PG that isn't public are only for its owner and admins. */
+  /** Photos of a home that isn't public are only for its owner and admins. */
   @Public()
   @Get('photos/:file/:size')
   async photo(@Me() me: SessionUser | undefined, @Param('file') file: string, @Param('size') size: string, @Res() res: Response) {

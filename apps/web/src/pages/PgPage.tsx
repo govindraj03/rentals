@@ -26,7 +26,7 @@ function BookVisit({ pg, room, onClose, onDone }: { pg: Pg; room: Room; onClose:
         <Select label="Time" name="time" defaultValue="11:00">{SLOTS.map((s) => <option key={s} value={s}>{slotName(s)}</option>)}</Select>
       </div>
       <Area label="Note for the owner (optional)" name="notes" rows={3} error={fields.notes} />
-      <Note>Visits are free. Don’t pay anyone before you have seen the PG. The owner gets your number only if they confirm.</Note>
+      <Note>Visits are free. Don’t pay anyone before you have seen the home. The owner gets your number only if they confirm.</Note>
       {error && !Object.keys(fields).length && <Note tone="bad">{error}</Note>}
       <div className="flex gap-3"><Button type="submit" disabled={busy} className="flex-1">Ask to visit</Button><Button look="line" onClick={onClose}>Not now</Button></div>
     </form>
@@ -39,8 +39,8 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 export function PgPage() {
   const { id } = useParams();
   const { data: pg, error, reload } = useGet<Pg>(`/properties/${id}`, true);
-  if (error) return <div className="mx-auto max-w-6xl px-4 py-12">{error.status === 404 ? <Empty title="This PG isn’t listed right now">It may be waiting for a licence check, or the owner may have taken it down.<LinkButton to="/search">Find another PG</LinkButton></Empty> : <Failed error={error} retry={reload} />}</div>;
-  if (!pg) return <Loading what="Opening this PG" />;
+  if (error) return <div className="mx-auto max-w-6xl px-4 py-12">{error.status === 404 ? <Empty title="This home isn’t listed right now">It may be waiting for a licence check, or the owner may have taken it down.<LinkButton to="/search">Find another home</LinkButton></Empty> : <Failed error={error} retry={reload} />}</div>;
+  if (!pg) return <Loading what="Opening this home" />;
   return <Detail key={pg.id} pg={pg} reload={reload} />;
 }
 
@@ -73,7 +73,7 @@ function Detail({ pg, reload }: { pg: Pg; reload: () => void }) {
       </ul>
       <div className="px-4 pt-5 md:px-0 lg:grid lg:grid-cols-[1fr_20rem] lg:gap-12">
         <div>
-          {pg.isDemo && <Note className="mb-4"><DemoTag /> <span className="ml-1">This PG is made up, so you can try the site. The pictures are placeholders.</span></Note>}
+          {pg.isDemo && <Note className="mb-4"><DemoTag /> <span className="ml-1">This home is made up, so you can try the site. The pictures are placeholders.</span></Note>}
           <h1>{pg.name}</h1>
           <p className="mt-2 text-lg">{pg.address}, {pg.locality}, {pg.city} {pg.pinCode}</p>
           <p className="mt-1 text-lg">{GENDER[pg.genderType]}. {FOOD[pg.food]}. {plural(pg.noticeDays, 'day')} notice.</p>
@@ -109,7 +109,7 @@ function Detail({ pg, reload }: { pg: Pg; reload: () => void }) {
             <p className="mt-4 text-soft">You pay the owner directly, never RentTent.</p>
           </Section>
 
-          <Section title="About this PG">
+          <Section title="About this home">
             <p className="max-w-prose whitespace-pre-line">{pg.description}</p>
             {pg.amenities.length > 0 && <ul className="mt-5 grid gap-x-8 sm:grid-cols-2">{pg.amenities.map((a) => <li key={a} className="border-b border-line py-2">{a}</li>)}</ul>}
             {pg.houseRules && <><h3 className="mt-6 mb-1.5">House rules</h3><p className="max-w-prose whitespace-pre-line">{pg.houseRules}</p></>}

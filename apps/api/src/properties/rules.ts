@@ -23,10 +23,10 @@ export const allIn = (room: Pick<RoomType, 'rentPaise'>, charges: Parameters<typ
 export const requiredLicences = (food: Property['food']) => (food && food !== 'NONE' ? ['TRADE', 'FSSAI'] as const : ['TRADE'] as const);
 
 type Full = Property & { rooms: RoomType[]; photos: unknown[]; licences: Pick<Licence, 'type' | 'expiresOn'>[] };
-/** What still has to be filled in before a PG can be reviewed. */
+/** What still has to be filled in before a home can be reviewed. */
 export function missing(p: Full) {
   const list: string[] = [];
-  if (!p.description) list.push('Describe the PG');
+  if (!p.description) list.push('Describe the home');
   if (!p.address || !p.city || !p.locality || !p.pinCode) list.push('Add the full address');
   if (!p.genderType) list.push('Say who can stay');
   if (!p.food) list.push('Say whether you serve food');
@@ -41,5 +41,5 @@ export function missing(p: Full) {
   return list;
 }
 
-/** Holds the PG until the transaction ends, so an owner's edit and an admin's decision can't overlap. */
+/** Holds the home until the transaction ends, so an owner's edit and an admin's decision can't overlap. */
 export const lockProperty = (tx: Prisma.TransactionClient, id: string) => tx.$queryRaw`SELECT 1 FROM "Property" WHERE id = ${id} FOR UPDATE`;

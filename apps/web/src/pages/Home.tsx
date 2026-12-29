@@ -9,16 +9,16 @@ import { Button, Empty, Failed, LinkButton, Loading, onSubmit, Select, useTitle 
 
 export const BUDGETS = [7000, 9000, 11000, 13000, 15000, 18000, 22000];
 
-/** Always a PG that is live now, so the first picture people see is one they can visit. */
+/** Always a home that is live now, so the first picture people see is one they can visit. */
 const HeroPhoto = ({ pg, shape }: { pg: PgCard; shape: string }) => (
-  <Link to={`/pg/${pg.id}`} className="group">
+  <Link to={`/home/${pg.id}`} className="group">
     {pg.photo && <img src={photoUrl(pg.photo.file, 'large')} alt="" className={`w-full rounded-[32px] bg-stone object-cover ${shape}`} />}
     <p className="mt-2 leading-snug group-hover:underline">{pg.name}, {rupees(pg.room.allInPaise)} all-in</p>
   </Link>
 );
 
 export function Home() {
-  useTitle('Find a PG you can trust');
+  useTitle('Find a home you can trust');
   const navigate = useNavigate();
   const { data, error, reload } = useGet<PgCard[]>('/properties?available=1', true);
   const [city, setCity] = useState('');
@@ -28,7 +28,7 @@ export function Home() {
       <section className="mx-auto max-w-6xl px-4 pt-6 md:px-6 md:pt-10">
         <div className="grid gap-10 md:grid-cols-[1.15fr_1fr]">
           <div>
-            <h1 className="text-green md:text-[4.6rem]">A PG you can trust in your next city</h1>
+            <h1 className="text-green md:text-[4.6rem]">A home you can trust in your next city</h1>
             <p className="mt-5 max-w-md text-xl leading-snug md:text-2xl">We check the trade licence first. You see one full price, and visits are free.</p>
           </div>
           <div className="hidden grid-cols-[1.25fr_1fr] items-start gap-5 md:grid">{tall && <HeroPhoto pg={tall} shape="aspect-[3/4]" />}{short && <HeroPhoto pg={short} shape="mt-24 aspect-square" />}</div>
@@ -37,23 +37,23 @@ export function Home() {
           <Select bar label="City" name="city" value={city} onChange={(e) => setCity(e.target.value)}><option value="">All cities</option>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</Select>
           <Select bar key={city} label="Locality" name="locality" disabled={!city}><option value="">{city ? 'Anywhere' : 'Choose a city first'}</option>{CITIES[city]?.areas.map((l) => <option key={l}>{l}</option>)}</Select>
           <Select bar label="Most you’ll pay a month" name="max"><option value="">Any price</option>{BUDGETS.map((b) => <option key={b} value={b}>{rupees(b * 100)}</option>)}</Select>
-          <Button type="submit">Find a PG</Button>
+          <Button type="submit">Find a home</Button>
         </form>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pt-14 pb-12 md:px-6 md:pt-24 md:pb-20">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><h2>PGs with free beds</h2><LinkButton look="line" to="/search">See all PGs</LinkButton></div>
-        {error ? <Failed error={error} retry={reload} /> : !data ? <Loading what="Finding PGs" /> : data.length ? <Cards pgs={data.slice(0, 6)} />
-          : <Empty title="No PGs are live yet">We list a PG only after we check its trade licence. Please look again soon.</Empty>}
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><h2>Homes with free beds</h2><LinkButton look="line" to="/search">See all homes</LinkButton></div>
+        {error ? <Failed error={error} retry={reload} /> : !data ? <Loading what="Finding homes" /> : data.length ? <Cards pgs={data.slice(0, 6)} />
+          : <Empty title="No homes are live yet">We list a home only after we check its trade licence. Please look again soon.</Empty>}
       </section>
 
       <section className="mx-auto max-w-6xl md:px-6">
         <div className="grid gap-9 bg-white px-4 py-12 md:grid-cols-[1fr_1.4fr] md:gap-16 md:rounded-[40px] md:p-16">
-          <div><h2>How we check a licence</h2><p className="mt-3 text-soft">Every PG here gives us its trade licence. If it serves food, we ask for its food licence (FSSAI) too. A check is not a guarantee, so always visit before you pay.</p></div>
+          <div><h2>How we check a licence</h2><p className="mt-3 text-soft">Every home here gives us its trade licence. If it serves food, we ask for its food licence (FSSAI) too. A check is not a guarantee, so always visit before you pay.</p></div>
           <ol className="grid gap-6">
             {[['The owner uploads the document', 'It stays private. Only our team and that owner can open it.'],
               ['A person on our team reads it', 'We compare the name, address, number and expiry date with the listing.'],
-              ['You see what was checked, and when', 'The date is on every PG. When a trade licence expires, the PG comes off the site by itself.']].map(([title, body], i) => (
+              ['You see what was checked, and when', 'The date is on every home. When a trade licence expires, the home comes off the site by itself.']].map(([title, body], i) => (
               <li key={title} className="flex gap-4"><span className="w-8 flex-none text-4xl leading-none font-light text-green" aria-hidden="true">{i + 1}</span><div><h3>{title}</h3><p className="mt-1">{body}</p></div></li>
             ))}
           </ol>
@@ -61,15 +61,15 @@ export function Home() {
       </section>
 
       <section className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-12 md:grid-cols-[1.6fr_1fr] md:px-6 md:py-20">
-        <div><h2>Do you run a PG?</h2><p className="mt-3 max-w-xl text-lg">List it with your licences and real prices. You choose which visits to accept, and your number stays private until you do.</p></div>
-        <div className="flex flex-wrap gap-3 md:justify-end"><LinkButton to="/signup?as=owner">List your PG</LinkButton><LinkButton look="line" to="/for-owners">How it works</LinkButton></div>
+        <div><h2>Do you run a shared home?</h2><p className="mt-3 max-w-xl text-lg">List it with your licences and real prices. You choose which visits to accept, and your number stays private until you do.</p></div>
+        <div className="flex flex-wrap gap-3 md:justify-end"><LinkButton to="/signup?as=owner">List your home</LinkButton><LinkButton look="line" to="/for-owners">How it works</LinkButton></div>
       </section>
     </>
   );
 }
 
 export function ForOwners() {
-  useTitle('For PG owners');
+  useTitle('For owners');
   return (
     <div className="mx-auto max-w-3xl px-4 pt-8 pb-16 md:px-6 md:pt-14">
       <h1>Fill your beds with people who have already seen the full price</h1>
@@ -79,9 +79,9 @@ export function ForOwners() {
         <li>Your trade licence, as a photo or PDF</li><li>Your food licence (FSSAI), if you serve food</li><li>At least 3 recent photos of the real rooms</li><li>Rent for each room type, the deposit, and every extra charge</li>
       </ul>
       <h2 className="mt-10 mb-4">What happens next</h2>
-      <p>Save a draft and finish it whenever you like. When you submit, a person on our team checks the documents and either puts your PG live or tells you what to fix. Tenants then ask to visit, and you confirm the times that suit you.</p>
-      <p className="mt-4">If you change the name, address, food, licence or price of a live PG, it comes off the site until we check it again.</p>
-      <LinkButton className="mt-8" to="/signup?as=owner">List your PG</LinkButton>
+      <p>Save a draft and finish it whenever you like. When you submit, a person on our team checks the documents and either puts your home live or tells you what to fix. Tenants then ask to visit, and you confirm the times that suit you.</p>
+      <p className="mt-4">If you change the name, address, food, licence or price of a live home, it comes off the site until we check it again.</p>
+      <LinkButton className="mt-8" to="/signup?as=owner">List your home</LinkButton>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import type { Ctx } from './app';
 export type Person = Awaited<ReturnType<Ctx['as']>>;
 export const picture = () => sharp({ create: { width: 40, height: 30, channels: 3, background: '#3a7' } }).jpeg().toBuffer();
 export const details = {
-  name: 'Test PG', description: 'A calm house.', address: '1 Test Road', city: 'Bengaluru', locality: 'Nagavara', pinCode: '560045', genderType: 'WOMEN',
+  name: 'Test Home', description: 'A calm house.', address: '1 Test Road', city: 'Bengaluru', locality: 'Nagavara', pinCode: '560045', genderType: 'WOMEN',
   food: 'NONE', amenities: ['Wi-Fi'], houseRules: '', noticeDays: 30,
 };
 export const room = { sharing: 2, ac: false, attachedBathroom: true, rentPaise: 900000, depositPaise: 1800000, totalBeds: 4, availableBeds: 2 };
@@ -15,7 +15,7 @@ export const licence = async (owner: Person, id: string, type = 'TRADE', expires
   owner.put(`/api/owner/properties/${id}/licences/${type}`).field('number', 'TL-123').field('expiresOn', expiresOn).attach('file', await picture(), 'licence.jpg');
 
 export async function draft(owner: Person, extra: Partial<typeof details> = {}) {
-  const { body: { id } } = await owner.post('/api/owner/properties').send({ name: 'Test PG' }).expect(201);
+  const { body: { id } } = await owner.post('/api/owner/properties').send({ name: 'Test Home' }).expect(201);
   await owner.put(`/api/owner/properties/${id}/details`).send({ ...details, ...extra }).expect(200);
   await owner.put(`/api/owner/properties/${id}/rooms`).send({ rooms: [room] }).expect(200);
   await owner.put(`/api/owner/properties/${id}/charges`).send({ charges: [

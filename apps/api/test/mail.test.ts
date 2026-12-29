@@ -1,6 +1,6 @@
 import { sendWithResend } from '../src/mail/resend';
 
-const message = { to: 'asha@example.test', subject: 'Visit request', text: 'A <b>PG</b> & you', link: 'https://renttent.test/reset-password#secret-token' };
+const message = { to: 'asha@example.test', subject: 'Visit request', text: 'A <b>home</b> & you', link: 'https://renttent.test/reset-password#secret-token' };
 function fake(...answers: (number | Error)[]) {
   const calls: RequestInit[] = [];
   const run = sendWithResend(message, {
@@ -23,7 +23,7 @@ test('an email is sent once, with the link in both versions and people’s text 
   expect(body).toMatchObject({ from: 'RentTent <hello@example.test>', to: [message.to], subject: message.subject });
   expect(body.text).toContain(message.link);
   expect(body.html).toContain(`href="${message.link}"`);
-  expect(body.html).not.toContain('<b>PG</b>');
+  expect(body.html).not.toContain('<b>home</b>');
 });
 
 test('a busy or unreachable service is tried again without sending twice', async () => {

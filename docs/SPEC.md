@@ -53,6 +53,7 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 
 ## Rules
 
+- On screen and in emails, say "home", never "PG". This spec and the code use PG for the same thing.
 - All-in monthly price = rent + all compulsory monthly charges.
 - One-time compulsory charges appear separately, next to the deposit.
 - Cities and their localities are a fixed list in `cities.ts`. A PG's locality and PIN code must belong to its city.

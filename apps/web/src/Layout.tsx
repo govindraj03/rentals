@@ -6,9 +6,9 @@ import type { Role } from './lib/types';
 import { useShowCurrent } from './lib/ui';
 
 const NAV: Record<Role | 'VISITOR', [to: string, label: string][]> = {
-  VISITOR: [['/search', 'Find a PG'], ['/for-owners', 'For owners']],
-  TENANT: [['/search', 'Find a PG'], ['/visits', 'My visits'], ['/saved', 'Saved']],
-  OWNER: [['/owner', 'My PGs'], ['/owner/visits', 'Visit requests']],
+  VISITOR: [['/search', 'Find a home'], ['/for-owners', 'For owners']],
+  TENANT: [['/search', 'Find a home'], ['/visits', 'My visits'], ['/saved', 'Saved']],
+  OWNER: [['/owner', 'My homes'], ['/owner/visits', 'Visit requests']],
   ADMIN: [['/admin', 'Review'], ['/admin/numbers', 'Pilot numbers'], ['/admin/move-ins', 'Move-ins'], ['/admin/reviews', 'Reviews'], ['/admin/users', 'Users'], ['/admin/log', 'Log']],
 };
 
@@ -46,9 +46,9 @@ export function Layout() {
       <main id="main" tabIndex={-1} className="flex-1 outline-none"><Outlet /></main>
       <footer className="mx-auto w-full max-w-6xl overflow-hidden px-4 pt-10 md:px-6">
         <div className="flex flex-wrap items-start justify-between gap-8 border-t border-line pt-8">
-          <p className="max-w-sm text-lg">PGs in cities across India. We check the trade licence before a PG goes live.</p>
+          <p className="max-w-sm text-lg">Shared homes in cities across India. We check the trade licence before a home goes live.</p>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-6 text-green [&_a]:py-2 [&_a]:underline [&_a]:underline-offset-4">
-            <Link to="/search">Find a PG</Link><Link to="/for-owners">List your PG</Link>
+            <Link to="/search">Find a home</Link><Link to="/for-owners">List your home</Link>
             {import.meta.env.DEV && <Link to="/emails">Emails (this computer only)</Link>}
           </nav>
         </div>

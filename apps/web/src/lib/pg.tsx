@@ -23,7 +23,7 @@ export function Card({ pg, eager }: { pg: PgCard; eager?: boolean }) {
       <p className="mt-2.5 text-lg leading-snug"><Beds free={pg.room.availableBeds} /></p>
       <p>{roomName(pg.room)}, {GENDER[pg.genderType].toLowerCase()}</p>
       {pg.tradeCheckedAt && <p className="mt-1.5 flex gap-2 font-medium text-green"><Tick />Trade licence checked {dayShort(pg.tradeCheckedAt)}</p>}
-      <h3 className="mt-2.5"><Link to={`/pg/${pg.id}`} className="underline-offset-4 after:absolute after:inset-0 after:rounded-3xl hover:underline">{pg.name}</Link></h3>
+      <h3 className="mt-2.5"><Link to={`/home/${pg.id}`} className="underline-offset-4 after:absolute after:inset-0 after:rounded-3xl hover:underline">{pg.name}</Link></h3>
       <p className="text-soft">{pg.locality}, {pg.city}{pg.otherRooms > 0 && `. ${plural(pg.otherRooms, 'other room type')}`}</p>
       {pg.photo && <p className="text-[15px] text-soft">Photo taken {dayShort(pg.photo.takenOn)} by {pg.photo.takenBy === 'OWNER' ? 'the owner' : 'RentTent'}</p>}
     </li>

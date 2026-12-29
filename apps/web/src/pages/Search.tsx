@@ -20,7 +20,7 @@ export function Search() {
   // A shared link may name only the area.
   const city = params.get('city') ?? cityOf(locality) ?? '';
   const known = CITIES[city];
-  const title = `PGs in ${!known ? 'India' : locality && known.areas.includes(locality) ? `${locality}, ${city}` : city}`;
+  const title = `Homes in ${!known ? 'India' : locality && known.areas.includes(locality) ? `${locality}, ${city}` : city}`;
   useTitle(title);
   const set = (key: string, value: string) => setParams((old) => { const p = new URLSearchParams(old); if (value) p.set(key, value); else p.delete(key); return p; }, { replace: true });
   const setCity = (value: string) => setParams((old) => { const p = new URLSearchParams(old); p.delete('locality'); if (value) p.set('city', value); else p.delete('city'); return p; }, { replace: true });
@@ -45,7 +45,7 @@ export function Search() {
     </div>
   );
   const extra = active.filter(([k]) => k !== 'city' && k !== 'locality' && k !== 'max').length;
-  const count = data ? plural(data.length, 'PG') : 'PGs';
+  const count = data ? plural(data.length, 'home') : 'Homes';
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-16 md:px-6 md:pt-12">
@@ -56,9 +56,9 @@ export function Search() {
       <div className="lg:mt-8 lg:grid lg:grid-cols-[17rem_1fr] lg:gap-12">
         <form aria-label="More filters" className="hidden lg:block" onSubmit={(e) => e.preventDefault()}>{more('d')}</form>
         <section className="mt-6 lg:mt-0"><h2 className="sr-only">Results</h2>
-          <div className="mb-4 flex min-h-11 items-center justify-between gap-4"><p role="status">{loading ? 'Finding PGs…' : error ? '' : `${count}${data?.length ? ', free beds first, then lowest price' : ''}`}</p>{active.length > 0 && <TextButton onClick={clear}>Clear filters</TextButton>}</div>
-          {error ? <Failed error={error} retry={reload} /> : !data ? <Loading what="Finding PGs" /> : data.length ? <div className={loading ? 'opacity-60' : ''}><Cards pgs={data} /></div>
-            : <Empty title="No PG fits all of that"><p>Try a higher price, a nearby locality or fewer filters.</p>{active.length > 0 && <Button onClick={clear}>Clear filters</Button>}</Empty>}
+          <div className="mb-4 flex min-h-11 items-center justify-between gap-4"><p role="status">{loading ? 'Finding homes…' : error ? '' : `${count}${data?.length ? ', free beds first, then lowest price' : ''}`}</p>{active.length > 0 && <TextButton onClick={clear}>Clear filters</TextButton>}</div>
+          {error ? <Failed error={error} retry={reload} /> : !data ? <Loading what="Finding homes" /> : data.length ? <div className={loading ? 'opacity-60' : ''}><Cards pgs={data} /></div>
+            : <Empty title="No home fits all of that"><p>Try a higher price, a nearby locality or fewer filters.</p>{active.length > 0 && <Button onClick={clear}>Clear filters</Button>}</Empty>}
         </section>
       </div>
       <Sheet title="More filters" open={open} onClose={() => setOpen(false)}>{more('m')}<Button className="mt-6 w-full" onClick={() => setOpen(false)}>Show {count}</Button></Sheet>

@@ -57,7 +57,7 @@ export class VisitsService {
       // One request at a time per tenant, so the limit can't be passed by sending several at once.
       await tx.$queryRaw`SELECT 1 FROM "User" WHERE id = ${me.id} FOR UPDATE`;
       const room = await tx.roomType.findFirst({ where: { id: roomTypeId, property: { id: propertyId, ...isPublic() } }, include: { property: { include: { owner: person } } } });
-      if (!room) throw new NotFoundException('This PG isn’t listed right now.');
+      if (!room) throw new NotFoundException('This home isn’t listed right now.');
       if (!room.availableBeds) throw new ConflictException('That room type is full. Choose another.');
       const open = await tx.visit.findMany({ where: { tenantId: me.id, status: { in: OPEN }, startsAt: { gt: new Date() } }, select: { propertyId: true } });
       if (open.some((o) => o.propertyId === propertyId)) throw new ConflictException('You already have a visit planned here. See My visits.');
@@ -92,7 +92,7 @@ export class VisitsService {
       const [ok, status] = rules[move];
       if (!ok) throw new ConflictException('This visit has changed or its time has passed. Refresh to see the latest.');
       if (move === 'confirm' && (old.tenant.suspended || !await tx.property.count({ where: { id: old.property.id, ...isPublic() } }))) {
-        throw new ConflictException('This PG isn’t live right now, so visits can’t be confirmed.');
+        throw new ConflictException('This home isn’t live right now, so visits can’t be confirmed.');
       }
       return tx.visit.update({ where: { id }, data: { status }, include });
     });
@@ -115,7 +115,7 @@ export class VisitsService {
       const old = await this.hold(tx, me, id);
       if (!(old.status === 'COMPLETED' || (old.status === 'CONFIRMED' && old.startsAt <= new Date()))) throw new ConflictException('A move-in can be confirmed after the visit.');
       if (old.moveIn?.confirmedByOwnerAt && old.moveIn.confirmedByTenantAt) throw new ConflictException('This move-in is already confirmed.');
-      if (!old.property.rooms.some((r) => r.id === roomTypeId)) throw new BadRequestException('That room type isn’t part of this PG.');
+      if (!old.property.rooms.some((r) => r.id === roomTypeId)) throw new BadRequestException('That room type isn’t part of this home.');
       const visitDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(old.startsAt);
       if (date < visitDay) throw new BadRequestException({ message: 'The move-in can’t be before the visit.', fields: { date: 'The move-in can’t be before the visit.' } });
       const same = old.moveIn?.roomTypeId === roomTypeId && isoDay(old.moveIn.date) === date;
@@ -154,7 +154,7 @@ export class VisitsService {
     return this.db.$transaction(async (tx) => {
       const v = await this.hold(tx, me, id);
       const m = await tx.moveIn.findUnique({ where: { visitId: id }, include: { review: true } });
-      if (!m?.confirmedByOwnerAt || !m.confirmedByTenantAt) throw new ForbiddenException('You can review a PG after both sides confirm you moved in.');
+      if (!m?.confirmedByOwnerAt || !m.confirmedByTenantAt) throw new ForbiddenException('You can review a home after both sides confirm you moved in.');
       if (m.review) throw new ConflictException('You have already reviewed this stay.');
       const served = v.property.food !== 'NONE';
       if (served && body.food === null) throw new BadRequestException({ message: 'Rate the food too.', fields: { food: 'Rate the food too.' } });
@@ -163,7 +163,7 @@ export class VisitsService {
     });
   }
 
-  /** Used when an admin suspends a person or a PG: nobody should turn up for a visit there. */
+  /** Used when an admin suspends a person or a home: nobody should turn up for a visit there. */
   async cancelUpcoming(where: Prisma.VisitWhereInput) {
     const rows = await this.db.visit.findMany({ where: { ...where, status: { in: OPEN }, startsAt: { gt: new Date() } }, include });
     await this.db.visit.updateMany({ where: { id: { in: rows.map((r) => r.id) }, status: { in: OPEN } }, data: { status: 'CANCELLED' } });
