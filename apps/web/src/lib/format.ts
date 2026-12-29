@@ -1,4 +1,4 @@
-import type { Charge, Food, Gender, LicenceType, PgStatus, VisitStatus } from './types';
+import type { Charge, Food, Furnishing, Gender, Kind, LicenceType, PgStatus, VisitStatus } from './types';
 
 /** Paise to rupees, with Indian commas: 1130000 is ₹11,300. */
 export const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -18,13 +18,15 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 
 export const SHARING: Record<number, string> = { 1: 'Single room', 2: 'Two sharing', 3: 'Three sharing', 4: 'Four sharing' };
 export const GENDER: Record<Gender, string> = { WOMEN: 'Women only', MEN: 'Men only', COLIVING: 'Co-living' };
+export const KIND: Record<Kind, string> = { PG: 'Shared home', HOSTEL: 'Hostel', BHK1: '1 BHK flat', BHK2: '2 BHK flat', BHK3: '3 BHK flat', HOUSE: 'Independent house' };
+export const FURNISHING: Record<Furnishing, string> = { FULL: 'Fully furnished', SEMI: 'Semi-furnished', NONE: 'Unfurnished' };
+export const AMENITIES = ['Wi-Fi', 'Washing machine', 'Power backup', 'Housekeeping', 'Lift', 'Two-wheeler parking', 'Common kitchen', 'Fridge', 'Drinking water', 'CCTV at entrance', 'Study room', 'Gym corner'];
 export const FOOD: Record<Food, string> = { NONE: 'No food', VEG: 'Veg food', BOTH: 'Veg and non-veg food' };
 export const LICENCE: Record<LicenceType, string> = { TRADE: 'Trade licence', FSSAI: 'Food licence (FSSAI)', FIRE: 'Fire safety certificate' };
 export const VISIT: Record<VisitStatus, string> = {
   REQUESTED: 'Waiting for owner', CONFIRMED: 'Confirmed', DECLINED: 'Declined', COMPLETED: 'Visited', NO_SHOW: 'Didn’t turn up', CANCELLED: 'Cancelled',
 };
 export const STATUS: Record<PgStatus, string> = { DRAFT: 'Draft', SUBMITTED: 'Being checked', APPROVED: 'Live', REJECTED: 'Needs changes', SUSPENDED: 'Suspended' };
-
 
 /** What a tenant pays every month: rent plus every compulsory monthly charge. The API works this out too. */
 export const allIn = (rentPaise: number, charges: Pick<Charge, 'amountPaise' | 'compulsory' | 'frequency'>[]) =>

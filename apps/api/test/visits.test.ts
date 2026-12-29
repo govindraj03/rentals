@@ -19,7 +19,7 @@ async function visited(id: string, who = tenant) {
   return body.id as string;
 }
 const moveIn = async (who: Person, visit: string, id: string, extra = {}) => who.put(`/api/visits/${visit}/move-in`).send({ roomTypeId: (await roomOf(id)).id, date: today(), ...extra });
-const stars = { cleanliness: 4, food: null, safety: 5, owner: 4, value: 3, text: 'Clean rooms and a helpful caretaker.' };
+const stars = { cleanliness: 4, food: null, safety: 5, owner: 4, value: 3, facilities: 4, maintenance: 3, location: 5, deposit: null, text: 'Clean rooms and a helpful caretaker.' };
 
 test('phone numbers are shared only after the owner confirms', async () => {
   const id = await live(owner, admin);
@@ -130,6 +130,74 @@ test('a move-out frees the bed at once, exactly once, and only for the two peopl
   expect(await free()).toBe(2);
   expect(ctx.mailer.outbox[0].subject).toBe('A move-out was recorded');
   await tenant.put(`/api/visits/${visit}/review`).send(stars).expect(200); // Someone who left can still review.
+});
+
+test('notice shows the bed from a date, without counting it as free before then', async () => {
+  const id = await live(owner, admin);
+  const visit = await visited(id);
+  const shown = async () => (await request(ctx.http).get(`/api/properties/${id}`)).body.rooms[0];
+  const leave = (who: Person, date: string | null) => who.put(`/api/visits/${visit}/leaving`).send({ date });
+  await leave(tenant, today(20)).expect(409); // Nobody lives there yet.
+  await moveIn(tenant, visit, id); await moveIn(owner, visit, id);
+  await leave(tenant, today(-1)).expect(400);
+  await leave(await ctx.as('TENANT'), today(20)).expect(404);
+  expect((await leave(tenant, today(20)).expect(200)).body.moveIn.leavingOn).toContain(today(20));
+  await leave(owner, today(25)).expect(200); // A new date replaces the old one.
+  expect(await shown()).toMatchObject({ availableBeds: 1, freeOn: [today(25)] });
+  const opening = (await roomOf(id)).openings[0];
+  await owner.delete(`/api/owner/properties/${id}/openings/${opening.id}`).expect(409); // It belongs to the tenant's notice.
+  await leave(tenant, null).expect(200);
+  expect(await shown()).toMatchObject({ availableBeds: 1, freeOn: [] });
+  await leave(tenant, today(20)).expect(200);
+  await tenant.put(`/api/visits/${visit}/move-out`).expect(200);
+  expect(await shown()).toMatchObject({ availableBeds: 2, freeOn: [] });
+  await leave(tenant, today(20)).expect(409);
+});
+
+test('a full home can be visited when a bed is expected, and owners manage those dates', async () => {
+  const id = await live(owner, admin);
+  const { id: roomId } = await roomOf(id);
+  const base = `/api/owner/properties/${id}`;
+  await owner.post(`${base}/rooms/${roomId}/beds`).send({ change: -1 }).expect(200); await owner.post(`${base}/rooms/${roomId}/beds`).send({ change: -1 }).expect(200);
+  expect((await ask(tenant, id)).status).toBe(409);
+  const add = (who: Person, freeOn: string) => who.post(`${base}/rooms/${roomId}/openings`).send({ freeOn });
+  await add(owner, today()).expect(400);
+  await add(await ctx.as('OWNER'), today(10)).expect(404);
+  for (let i = 0; i < 4; i++) await add(owner, today(10 + i)).expect(201);
+  await add(owner, today(30)).expect(409); // Only four beds are taken.
+  const has = async (q: string) => (await request(ctx.http).get(`/api/properties?${q}`).expect(200)).body.some((p: { id: string }) => p.id === id);
+  expect([await has(`by=${today(9)}`), await has(`by=${today(10)}`), await has('available=1')]).toEqual([false, true, false]);
+  expect((await ask(tenant, id)).status).toBe(201);
+  const [first, second] = (await roomOf(id)).openings;
+  await owner.post(`${base}/openings/${first.id}/vacated`).expect(200);
+  await owner.post(`${base}/openings/${first.id}/vacated`).expect(404);
+  await owner.delete(`${base}/openings/${second.id}`).expect(200);
+  expect(await roomOf(id)).toMatchObject({ availableBeds: 1, openings: [{}, {}] });
+  // A date that has passed isn't shown to visitors until the owner confirms it.
+  await ctx.db.opening.updateMany({ where: { roomTypeId: roomId }, data: { freeOn: new Date(Date.now() - 3 * 86_400_000) } });
+  expect((await request(ctx.http).get(`/api/properties/${id}`)).body.rooms[0].freeOn).toEqual([]);
+});
+
+test('reviews and homes can be reported once, and only an admin reads the reports', async () => {
+  const id = await live(owner, admin);
+  const visit = await visited(id);
+  await moveIn(tenant, visit, id); await moveIn(owner, visit, id);
+  await tenant.put(`/api/visits/${visit}/review`).send({ ...stars, deposit: 6 }).expect(400);
+  await tenant.put(`/api/visits/${visit}/review`).send(stars).expect(200);
+  const { reviews: [review] } = (await request(ctx.http).get(`/api/properties/${id}`)).body;
+  expect(review).toMatchObject({ facilities: 4, maintenance: 3, location: 5, deposit: null });
+  const report = (who: Person, body: object) => who.post('/api/reports').send({ kind: 'REVIEW', targetId: review.id, reason: 'This is not about our house.', ...body });
+  await report(owner, {}).expect(201);
+  await report(owner, {}).expect(409);
+  await report(owner, { reason: 'bad' }).expect(400);
+  await report(tenant, { kind: 'HOME', targetId: id }).expect(201);
+  await report(tenant, { kind: 'HOME', targetId: 'nothing' }).expect(404);
+  await request(ctx.http).post('/api/reports').send({ kind: 'HOME', targetId: id, reason: 'This is not a real house.' }).expect(401);
+  await owner.get('/api/admin/reports').expect(403);
+  const mine = (await admin.get('/api/admin/reports').expect(200)).body.filter((r: { review?: { id: string }; home?: { id: string } }) => r.review?.id === review.id || r.home?.id === id);
+  expect(mine).toHaveLength(2);
+  await admin.post(`/api/admin/reports/${mine[0].id}/close`).expect(200);
+  await admin.post(`/api/admin/reports/${mine[0].id}/close`).expect(404);
 });
 
 test('a move-out can’t push the free beds above the total', async () => {

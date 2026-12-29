@@ -165,13 +165,23 @@ test('an owner lists a home, an admin approves it, a tenant visits, moves in and
 
   await tenant.reload();
   await tenant.getByRole('button', { name: 'Write a review' }).click();
-  for (const group of ['Cleanliness', 'Safety', 'Owner', 'Value for money']) await tenant.getByRole('group', { name: group }).getByText('4', { exact: true }).click();
+  for (const group of ['Cleanliness', 'Safety', 'Owner', 'Value for money', 'Facilities', 'Getting repairs done', 'Location']) await tenant.getByRole('group', { name: group }).getByText('4', { exact: true }).click();
+  await tenant.getByRole('group', { name: 'Getting the deposit back' }).getByText('Not settled yet').click();
   await tenant.getByLabel('What is it like to live there?').fill('Quiet, clean and close to the bus stop.');
   await good(tenant);
   await tenant.getByRole('button', { name: 'Post review' }).click();
   await expect(tenant.getByRole('button', { name: 'Write a review' })).toHaveCount(0);
   await tenant.getByRole('link', { name: pgName }).click();
   await expect(tenant.getByText('Quiet, clean and close to the bus stop.')).toBeVisible();
+
+  // The tenant gives notice, and the date shows on the calendar.
+  await tenant.goto('/visits');
+  await tenant.getByRole('button', { name: 'I’m leaving soon' }).click();
+  await tenant.getByLabel('Leaving date').fill(inIndia(40));
+  await good(tenant);
+  await tenant.getByRole('button', { name: 'Save the date' }).click();
+  await expect(tenant.getByText('You are leaving on')).toBeVisible();
+  await expect(owner.getByText('From a tenant’s notice.')).toBeVisible();
 
   // The tenant leaves, and the owner's open page shows the bed as free by itself.
   await tenant.goto('/visits');
@@ -273,6 +283,42 @@ test('a bed filled or vacated shows on a page someone already has open', async (
   await expect(count(free)).toBeVisible({ timeout: 3000 });
   await good(page);
   await visitor.close();
+});
+
+test('a tenant saves two homes, compares them, and reports one', async ({ page, browser, viewport }, info) => {
+  await signUp(page, '/signup', `Compare ${info.project.name}${Date.now()}`, '9833333333');
+  for (const name of ['Demo: Rain Tree House', 'Demo: HBR Courtyard']) {
+    await page.goto(`/search?q=${encodeURIComponent(name.slice(6))}`);
+    await page.getByRole('link', { name }).click();
+    await page.getByRole('button', { name: 'Save for later' }).first().click();
+    await expect(page.getByRole('button', { name: 'Saved. Remove' }).first()).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Month after' }).click();
+  await good(page);
+  await page.getByRole('button', { name: 'Report this home' }).click();
+  await page.getByLabel('What is wrong?').fill(`The photos look old ${info.project.name}`);
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await expect(page.getByText('Thank you. A person on our team')).toBeVisible();
+  await page.goto('/saved');
+  await page.getByLabel('Demo: Rain Tree House').check();
+  await page.getByLabel('Demo: HBR Courtyard').check();
+  await good(page);
+  await page.getByRole('link', { name: 'Compare 2 homes' }).click();
+  await expect(page.getByRole('row', { name: /^Deposit/ })).toContainText('₹15,600');
+  await good(page);
+  await page.goto('/profile');
+  await good(page);
+  await page.getByLabel('Your name').fill('Changed Name');
+  await page.getByRole('button', { name: 'Save details' }).click();
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+  const admin = await person(browser, viewport);
+  await logIn(admin, 'admin@demo.test');
+  await admin.goto('/admin/reports');
+  const row = admin.getByRole('listitem').filter({ hasText: `The photos look old ${info.project.name}` });
+  await expect(row).toBeVisible();
+  await good(admin);
+  await row.getByRole('button', { name: 'Dealt with' }).click();
+  await expect(row).toHaveCount(0);
 });
 
 test('people are kept out of pages that aren’t theirs', async ({ page }) => {

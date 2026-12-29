@@ -22,11 +22,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 export const homeOf = (role: Role) => ({ TENANT: '/visits', OWNER: '/owner', ADMIN: '/admin' })[role];
 
 /** Sends people to log in, or to their own home, when a page isn't for them. The API checks this too. */
-export function For({ role, children }: { role: Role; children: ReactNode }) {
+export function For({ role, children }: { role?: Role; children: ReactNode }) {
   const { user } = useSession();
   const { pathname, search } = useLocation();
   if (user === undefined) return <Loading />;
   if (!user) return <Navigate to="/login" replace state={{ from: pathname + search }} />;
-  if (user.role !== role) return <Navigate to={homeOf(user.role)} replace />;
+  if (role && user.role !== role) return <Navigate to={homeOf(user.role)} replace />;
   return children;
 }

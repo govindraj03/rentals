@@ -13,11 +13,13 @@ import { CITIES } from './cities';
 const name = text('the name of your home', 2, 80);
 const long = (label: string, max: number) => z.string().trim().max(max, `Keep ${label} under ${max} characters.`);
 const Create = z.strictObject({ name });
+const nearby = z.array(text('the nearby place', 2, 60)).max(8, 'Name up to 8 nearby places.');
 // Blank answers are fine in a draft. Submitting checks that nothing is missing.
 const Details = z.strictObject({
   name, description: long('the description', 1500), address: long('the address', 300),
   city: z.enum(['', ...Object.keys(CITIES)], { error: 'Choose a city from the list.' }), locality: z.string().max(60),
   pinCode: z.string().trim().regex(/^(|[1-9]\d{5})$/, 'Enter a 6-digit PIN code.'),
+  kind: z.enum(['PG', 'HOSTEL', 'BHK1', 'BHK2', 'BHK3', 'HOUSE']).optional(), furnishing: z.enum(['FULL', 'SEMI', 'NONE']).nullable().optional(), nearby: nearby.optional(),
   genderType: z.enum(['MEN', 'WOMEN', 'COLIVING']).nullable(), food: z.enum(['NONE', 'VEG', 'BOTH']).nullable(),
   amenities: z.array(text('the amenity', 2, 40)).max(20), houseRules: long('the house rules', 1000),
   noticeDays: z.number({ error: 'Enter the notice period in days.' }).int().min(0, 'Enter the notice period in days.').max(90, 'The notice period can’t be over 90 days.'),
@@ -35,6 +37,7 @@ const Rooms = z.strictObject({ rooms: z.array(z.strictObject({
   seenBeds: z.number().int().optional(),
 }).refine((r) => r.availableBeds <= r.totalBeds, { path: ['availableBeds'], message: 'Free beds can’t be more than total beds.' })).max(12, 'Use up to 12 room types.') });
 const BedChange = z.strictObject({ change: z.union([z.literal(1), z.literal(-1)]) });
+const Soon = z.strictObject({ freeOn: isoDate('the date').refine((d) => d > today() && d <= today(365), 'Choose a date in the next 12 months.') });
 const Charges = z.strictObject({ charges: z.array(z.strictObject({
   name: text('what the charge is for', 2, 60), amountPaise: paise('the amount'), compulsory: z.boolean(), frequency: z.enum(['MONTHLY', 'ONE_TIME']),
 })).max(20, 'Use up to 20 charges.') });
@@ -80,6 +83,18 @@ export class OwnerController {
   beds(@Me() me: SessionUser, @Param('id') id: string, @Param('roomId') roomId: string, @Body(new Valid(BedChange)) body: z.infer<typeof BedChange>) {
     return this.owner.changeBeds(me.id, id, roomId, body.change);
   }
+
+  @Post(':id/rooms/:roomId/openings')
+  addOpening(@Me() me: SessionUser, @Param('id') id: string, @Param('roomId') roomId: string, @Body(new Valid(Soon)) body: z.infer<typeof Soon>) {
+    return this.owner.addOpening(me.id, id, roomId, body.freeOn);
+  }
+
+  @Delete(':id/openings/:openingId')
+  removeOpening(@Me() me: SessionUser, @Param('id') id: string, @Param('openingId') openingId: string) { return this.owner.endOpening(me.id, id, openingId, false); }
+
+  @HttpCode(200)
+  @Post(':id/openings/:openingId/vacated')
+  vacated(@Me() me: SessionUser, @Param('id') id: string, @Param('openingId') openingId: string) { return this.owner.endOpening(me.id, id, openingId, true); }
 
   @Put(':id/charges')
   charges(@Me() me: SessionUser, @Param('id') id: string, @Body(new Valid(Charges)) body: z.infer<typeof Charges>) { return this.owner.saveCharges(me.id, id, body.charges); }

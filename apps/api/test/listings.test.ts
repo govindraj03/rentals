@@ -259,3 +259,17 @@ test('the locality and PIN code must belong to the city, and search keeps cities
   expect(await ids('city=Bengaluru')).not.toContain(there);
   await request(ctx.http).get('/api/properties?city=Atlantis').expect(400);
 });
+
+test('search by words, facilities, kind, furniture and lowest price, and compare up to three', async () => {
+  const owner = await ctx.as('OWNER', 'Asha Rao'), admin = await ctx.as('ADMIN');
+  const id = await live(owner, admin, { locality: 'RT Nagar', pinCode: '560032', amenities: ['Wi-Fi', 'Lift'], kind: 'HOSTEL', furnishing: 'SEMI', nearby: ['Orchid Test College'] } as object);
+  const has = async (q: string) => (await request(ctx.http).get(`/api/properties?${q}`).expect(200)).body.some((p: { id: string }) => p.id === id);
+  for (const q of ['q=560032', 'q=orchid%20college', 'q=rt%20nagar', 'has=Wi-Fi,Lift', 'kind=HOSTEL', 'furnishing=SEMI', 'min=9200']) expect([q, await has(q)]).toEqual([q, true]);
+  for (const q of ['q=orchid%20airport', 'has=Wi-Fi,Fridge', 'kind=HOUSE', 'furnishing=FULL', 'min=9201']) expect([q, await has(q)]).toEqual([q, false]);
+  const { body } = await request(ctx.http).get(`/api/compare?ids=${id},gone`).expect(200);
+  expect(body).toHaveLength(1);
+  expect(body[0]).toMatchObject({ id, reviews: 0, owner: { name: 'Asha' } });
+  expect(JSON.stringify(body)).not.toContain(owner.user.phone);
+  await request(ctx.http).get('/api/compare?ids=a,b,c,d').expect(400);
+  await request(ctx.http).get('/api/compare').expect(400);
+});

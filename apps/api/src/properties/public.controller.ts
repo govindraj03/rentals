@@ -4,11 +4,12 @@ import { z } from 'zod';
 import { Me, Only, Public } from '../auth/access';
 import type { SessionUser } from '../auth/sessions';
 import { Db } from '../common/prisma';
-import { Valid } from '../common/validate';
+import { isoDate, isoDay, today, Valid } from '../common/validate';
 import { CITIES } from './cities';
 import { allIn, isPublic } from './rules';
 
 const flag = z.literal('1').optional();
+const Compare = z.strictObject({ ids: z.string().max(200).transform((s) => [...new Set(s.split(',').filter(Boolean))]).refine((l) => l.length > 0 && l.length <= 3, 'Compare up to 3 homes.') });
 const Filters = z.strictObject({
   city: z.enum(Object.keys(CITIES)).optional(),
   locality: z.enum(Object.values(CITIES).flatMap((c) => c.areas)).optional(),
@@ -18,28 +19,42 @@ const Filters = z.strictObject({
   gender: z.enum(['MEN', 'WOMEN', 'COLIVING']).optional(),
   food: z.enum(['NONE', 'VEG', 'BOTH']).optional(),
   ac: flag, available: flag,
+  /** Lowest all-in monthly price, in rupees. */
+  min: z.coerce.number().int().min(1).max(500_000).optional(),
+  kind: z.enum(['PG', 'HOSTEL', 'BHK1', 'BHK2', 'BHK3', 'HOUSE']).optional(),
+  furnishing: z.enum(['FULL', 'SEMI', 'NONE']).optional(),
+  /** Facilities, separated by commas. The home must have all of them. */
+  has: z.string().max(300).transform((s) => s.split(',').filter(Boolean)).optional(),
+  /** The day someone wants to move in. Beds that will be free by then count. */
+  by: isoDate('the date').optional(),
+  /** Words from the name, address, PIN code or nearby places. */
+  q: z.string().trim().max(80).optional(),
 });
 type FiltersInput = z.infer<typeof Filters>;
 
 // Only fields a visitor may see. Owner contact details are never selected here.
 const card = {
-  id: true, name: true, city: true, locality: true, genderType: true, food: true, isDemo: true,
-  rooms: { select: { id: true, sharing: true, ac: true, attachedBathroom: true, rentPaise: true, depositPaise: true, totalBeds: true, availableBeds: true } },
+  id: true, name: true, city: true, locality: true, kind: true, furnishing: true, nearby: true, genderType: true, food: true, isDemo: true, address: true, pinCode: true,
+  rooms: { select: { id: true, sharing: true, ac: true, attachedBathroom: true, rentPaise: true, depositPaise: true, totalBeds: true, availableBeds: true, openings: { select: { freeOn: true }, orderBy: { freeOn: 'asc' } } } },
   charges: { select: { name: true, amountPaise: true, compulsory: true, frequency: true }, orderBy: { id: 'asc' } },
   photos: { select: { file: true, takenOn: true, takenBy: true }, orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] },
   licences: { where: { checkStatus: 'PASSED' }, select: { type: true, checkedAt: true, expiresOn: true } },
 } satisfies Prisma.PropertySelect;
 type Row = Prisma.PropertyGetPayload<{ select: typeof card }>;
 
-const priced = (p: Row) => p.rooms.map((r) => ({ ...r, allInPaise: allIn(r, p.charges) })).sort((a, b) => a.allInPaise - b.allInPaise);
+/** `freeOn` holds the coming days on which one more bed is expected to be free. A date that has passed is left out until someone confirms it. */
+const priced = (p: Row) => p.rooms.map(({ openings, ...r }) => ({
+  ...r, allInPaise: allIn(r, p.charges),
+  freeOn: openings.map((o) => isoDay(o.freeOn)).filter((d) => d >= today()).slice(0, r.totalBeds - r.availableBeds),
+})).sort((a, b) => a.allInPaise - b.allInPaise);
 
 /** A home matches when one room type meets every filter. That room is the one the card shows. */
 function toCard(p: Row, f: FiltersInput = {}) {
-  const fits = priced(p).filter((r) => (!f.sharing || r.sharing === f.sharing) && (!f.ac || r.ac) && (!f.available || r.availableBeds > 0) && (!f.max || r.allInPaise <= f.max * 100));
+  const fits = priced(p).filter((r) => (!f.sharing || r.sharing === f.sharing) && (!f.ac || r.ac) && (!f.available || r.availableBeds > 0) && (!f.by || r.availableBeds > 0 || (r.freeOn[0] !== undefined && r.freeOn[0] <= f.by)) && (!f.min || r.allInPaise >= f.min * 100) && (!f.max || r.allInPaise <= f.max * 100));
   const room = fits.find((r) => r.availableBeds > 0) ?? fits[0];
   if (!room) return null;
   return {
-    id: p.id, name: p.name, city: p.city, locality: p.locality, genderType: p.genderType, food: p.food, isDemo: p.isDemo, photo: p.photos[0], room,
+    id: p.id, name: p.name, city: p.city, locality: p.locality, kind: p.kind, genderType: p.genderType, food: p.food, isDemo: p.isDemo, photo: p.photos[0], room,
     tradeCheckedAt: p.licences.find((l) => l.type === 'TRADE')?.checkedAt, otherRooms: p.rooms.length - 1,
   };
 }
@@ -50,25 +65,33 @@ export class PublicService {
 
   async search(f: FiltersInput) {
     // Prices are worked out here, not in the database. Fine for a pilot; move to SQL past about a thousand homes.
-    const rows = await this.db.property.findMany({ where: { ...isPublic(), city: f.city, locality: f.locality, genderType: f.gender, food: f.food }, select: card });
-    return rows.flatMap((p) => toCard(p, f) ?? [])
+    const rows = await this.db.property.findMany({ where: { ...isPublic(), city: f.city, locality: f.locality, genderType: f.gender, food: f.food, kind: f.kind, furnishing: f.furnishing, ...(f.has && { amenities: { hasEvery: f.has } }) }, select: card });
+    const words = f.q?.toLowerCase().split(/[\s,]+/).filter(Boolean) ?? [];
+    const says = (p: Row) => { const all = [p.name, p.address, p.locality, p.city, p.pinCode, ...p.nearby].join(' ').toLowerCase(); return words.every((w) => all.includes(w)); };
+    return rows.filter(says).flatMap((p) => toCard(p, f) ?? [])
       .sort((a, b) => Number(b.room.availableBeds > 0) - Number(a.room.availableBeds > 0) || a.room.allInPaise - b.room.allInPaise);
   }
 
   async get(id: string) {
     const p = await this.db.property.findFirst({
       where: { id, ...isPublic() },
-      select: { ...card, description: true, address: true, pinCode: true, amenities: true, houseRules: true, noticeDays: true },
+      select: { ...card, description: true, amenities: true, houseRules: true, noticeDays: true, owner: { select: { name: true, createdAt: true } } },
     });
     if (!p) throw new NotFoundException('This home isn’t listed right now.');
     const reviews = await this.db.review.findMany({
       where: { status: 'PUBLISHED', moveIn: { visit: { propertyId: id } } }, orderBy: { createdAt: 'desc' },
-      select: { id: true, cleanliness: true, food: true, safety: true, owner: true, value: true, text: true, createdAt: true, moveIn: { select: { date: true, visit: { select: { tenant: { select: { name: true } } } } } } },
+      select: { id: true, cleanliness: true, food: true, safety: true, owner: true, value: true, facilities: true, maintenance: true, location: true, deposit: true, text: true, createdAt: true, moveIn: { select: { date: true, visit: { select: { tenant: { select: { name: true } } } } } } },
     });
     return {
-      ...p, rooms: priced(p),
+      ...p, rooms: priced(p), owner: { name: p.owner.name.split(' ')[0], since: p.owner.createdAt },
       reviews: reviews.map(({ moveIn, ...r }) => ({ ...r, movedInOn: moveIn.date, by: moveIn.visit.tenant.name.split(' ')[0] })),
     };
+  }
+
+  /** The homes asked for, in that order. One that is no longer listed is left out. */
+  async compare(ids: string[]) {
+    const found = await Promise.all(ids.map((id) => this.get(id).catch((e) => { if (e instanceof NotFoundException) return null; throw e; })));
+    return found.flatMap((p) => (p ? [{ ...p, reviews: p.reviews.length }] : []));
   }
 
   async saved(userId: string) {
@@ -87,6 +110,10 @@ export class PublicController {
   @Public()
   @Get('properties')
   search(@Query(new Valid(Filters)) filters: FiltersInput) { return this.pgs.search(filters); }
+
+  @Public()
+  @Get('compare')
+  compare(@Query(new Valid(Compare)) q: z.infer<typeof Compare>) { return this.pgs.compare(q.ids); }
 
   @Public()
   @Get('properties/:id')

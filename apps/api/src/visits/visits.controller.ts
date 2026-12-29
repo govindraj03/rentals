@@ -16,8 +16,10 @@ const MoveInForm = z.strictObject({
   roomTypeId: z.string({ error: 'Choose a room type.' }).min(1, 'Choose a room type.').max(40),
   date: isoDate('the move-in date').refine((d) => d <= today(), 'Confirm after the move-in has happened.'),
 });
+const Leaving = z.strictObject({ date: isoDate('the leaving date').refine((d) => d >= today() && d <= today(365), 'Choose a date in the next 12 months.').nullable() });
 const stars = z.number({ error: 'Choose a rating from 1 to 5.' }).int().min(1, 'Choose a rating from 1 to 5.').max(5);
-const ReviewForm = z.strictObject({ cleanliness: stars, food: stars.nullable(), safety: stars, owner: stars, value: stars, text: text('your review', 20, 1500) });
+const ReviewForm = z.strictObject({ cleanliness: stars, food: stars.nullable(), safety: stars, owner: stars, value: stars,
+  facilities: stars, maintenance: stars, location: stars, deposit: stars.nullable(), text: text('your review', 20, 1500) });
 export type AskInput = z.infer<typeof Ask>;
 export type Move = z.infer<typeof Answer>;
 export type MoveInInput = z.infer<typeof MoveInForm>;
@@ -42,6 +44,9 @@ export class VisitsController {
 
   @Put(':id/move-in')
   moveIn(@Me() me: SessionUser, @Param('id') id: string, @Body(new Valid(MoveInForm)) body: MoveInInput) { return this.visits.moveIn(me, id, body); }
+
+  @Put(':id/leaving')
+  leaving(@Me() me: SessionUser, @Param('id') id: string, @Body(new Valid(Leaving)) body: z.infer<typeof Leaving>) { return this.visits.leaving(me, id, body.date); }
 
   @Put(':id/move-out')
   moveOut(@Me() me: SessionUser, @Param('id') id: string) { return this.visits.moveOut(me, id); }

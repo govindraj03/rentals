@@ -51,6 +51,23 @@ export class AuthService {
     return { user: { id: user.id, name: user.name, email: user.email, phone: user.phone, role: user.role } };
   }
 
+  async saveProfile(id: string, data: { name: string; phone: string }) {
+    return { user: await this.db.user.update({ where: { id }, data, select: { id: true, name: true, email: true, phone: true, role: true } }) };
+  }
+
+  /** Signs out every other device, in case someone else knew the old password. */
+  async changePassword(res: Response, id: string, current: string, password: string) {
+    const user = await this.db.user.findUniqueOrThrow({ where: { id }, select: { passwordHash: true } });
+    if (!await checkPassword(user.passwordHash, current)) {
+      throw new BadRequestException({ message: 'That isn’t your current password.', fields: { current: 'That isn’t your current password.' } });
+    }
+    const passwordHash = await hashPassword(password);
+    await this.db.$transaction([
+      this.db.user.update({ where: { id }, data: { passwordHash } }), this.db.session.deleteMany({ where: { userId: id } }), this.db.passwordReset.deleteMany({ where: { userId: id } }),
+    ]);
+    await this.sessions.start(res, id);
+  }
+
   /** Always looks the same to the person asking, whether or not the account exists. */
   async forgot(email: string) {
     const user = await this.db.user.findUnique({ where: { email }, select: { id: true, suspended: true } });

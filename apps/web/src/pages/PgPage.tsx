@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { api, useGet } from '../lib/api';
-import { day, FOOD, GENDER, LICENCE, photoUrl, plural, roomName, rupees, today } from '../lib/format';
+import { day, FOOD, FURNISHING, GENDER, KIND, LICENCE, photoUrl, plural, roomName, rupees, today } from '../lib/format';
+import { BedCalendar } from '../lib/BedCalendar';
+import { Report } from '../lib/Report';
 import { Beds, photoNote, Price } from '../lib/pg';
 import { useSession } from '../lib/session';
 import type { Pg, Review, Room } from '../lib/types';
@@ -10,10 +12,13 @@ import { Area, Button, Choice, DemoTag, Empty, Failed, Field, LinkButton, Loadin
 const SLOTS = Array.from({ length: 25 }, (_, i) => `${String(8 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
 const slotName = (s: string) => { const [h, m] = s.split(':'); return `${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? 'am' : 'pm'}`; };
 
+/** Worth a visit: a bed is free now, or is expected to be. */
+const open = (r: Room) => r.availableBeds > 0 || r.freeOn.length > 0;
+
 function BookVisit({ pg, room, onClose, onDone }: { pg: Pg; room: Room; onClose: () => void; onDone: () => void }) {
   const { busy, error, fields, run } = useAction();
-  const free = pg.rooms.filter((r) => r.availableBeds > 0);
-  const [roomTypeId, setRoom] = useState(room.availableBeds ? room.id : free[0]?.id);
+  const free = pg.rooms.filter(open);
+  const [roomTypeId, setRoom] = useState(open(room) ? room.id : free[0]?.id);
   return (
     <form className="grid gap-5" noValidate onSubmit={onSubmit(({ date, time, notes }) => run(async () => {
       const at = new Date(`${date}T${time}:00+05:30`);
@@ -33,7 +38,7 @@ function BookVisit({ pg, room, onClose, onDone }: { pg: Pg; room: Room; onClose:
   );
 }
 
-const RATINGS: [keyof Pick<Review, 'cleanliness' | 'food' | 'safety' | 'owner' | 'value'>, string][] = [['cleanliness', 'Cleanliness'], ['food', 'Food'], ['safety', 'Safety'], ['owner', 'Owner'], ['value', 'Value']];
+const RATINGS: [keyof Pick<Review, 'cleanliness' | 'food' | 'safety' | 'owner' | 'value' | 'facilities' | 'maintenance' | 'location' | 'deposit'>, string][] = [['cleanliness', 'Cleanliness'], ['food', 'Food'], ['safety', 'Safety'], ['owner', 'Owner'], ['value', 'Value'], ['facilities', 'Facilities'], ['maintenance', 'Repairs'], ['location', 'Location'], ['deposit', 'Deposit return']];
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="border-t border-line py-9"><h2 className="mb-4">{title}</h2>{children}</section>;
 
 export function PgPage() {
@@ -53,7 +58,7 @@ function Detail({ pg, reload }: { pg: Pg; reload: () => void }) {
   const [booking, setBooking] = useState(false);
   const save = useAction();
   const room = pg.rooms.find((r) => r.id === roomId) ?? pg.rooms[0];
-  const anyFree = pg.rooms.some((r) => r.availableBeds > 0);
+  const anyFree = pg.rooms.some(open);
   const oneTime = pg.charges.filter((c) => c.compulsory && c.frequency === 'ONE_TIME');
   const optional = pg.charges.filter((c) => !c.compulsory);
   const canBook = !user || user.role === 'TENANT';
@@ -76,7 +81,8 @@ function Detail({ pg, reload }: { pg: Pg; reload: () => void }) {
           {pg.isDemo && <Note className="mb-4"><DemoTag /> <span className="ml-1">This home is made up, so you can try the site. The pictures are placeholders.</span></Note>}
           <h1>{pg.name}</h1>
           <p className="mt-2 text-lg">{pg.address}, {pg.locality}, {pg.city} {pg.pinCode}</p>
-          <p className="mt-1 text-lg">{GENDER[pg.genderType]}. {FOOD[pg.food]}. {plural(pg.noticeDays, 'day')} notice.</p>
+          <p className="mt-1 text-lg">{KIND[pg.kind]}. {pg.furnishing && `${FURNISHING[pg.furnishing]}. `}{GENDER[pg.genderType]}. {FOOD[pg.food]}. {plural(pg.noticeDays, 'day')} notice.</p>
+          <p className="mt-1 text-lg">Listed by {pg.owner.name}, on RentTent since {new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', month: 'long', year: 'numeric' }).format(new Date(pg.owner.since))}.</p>
           <ul className="mt-5 mb-8 grid gap-2.5 rounded-3xl bg-leaf p-4 md:p-5">
             {pg.licences.map((l) => (
               <li key={l.type} className="flex gap-2.5"><Tick /><span><strong>{LICENCE[l.type]} checked {day(l.checkedAt)}</strong><br />{l.expiresOn.slice(0, 10) < today() ? <span className="text-brick">Expired on {day(l.expiresOn)}</span> : `Valid until ${day(l.expiresOn)}`}</span></li>
@@ -89,11 +95,13 @@ function Detail({ pg, reload }: { pg: Pg; reload: () => void }) {
                 <label key={r.id} className="grid grid-cols-[auto_1fr] gap-x-3 rounded-3xl border-2 border-transparent bg-white p-4 has-checked:border-ink">
                   <input type="radio" name="roomtype" className="mt-1" checked={r.id === room.id} onChange={() => setRoomId(r.id)} />
                   <span><span className="flex flex-wrap items-baseline justify-between gap-x-4"><strong className="text-xl font-medium">{roomName(r)}</strong><span className="text-xl">{rupees(r.allInPaise)} all-in</span></span>
-                    <span className="mt-1 block"><Beds free={r.availableBeds} /> of {r.totalBeds}. {r.attachedBathroom ? 'Attached' : 'Shared'} bathroom.</span></span>
+                    <span className="mt-1 block">{r.availableBeds > 0 ? <><Beds free={r.availableBeds} /> of {r.totalBeds}</> : <Beds free={0} next={r.freeOn[0]} />}. {r.attachedBathroom ? 'Attached' : 'Shared'} bathroom.</span></span>
                 </label>
               ))}</div>
             </fieldset>
           </Section>
+
+          <Section title="When beds are free"><p className="mb-3 font-semibold">{roomName(room)}</p><BedCalendar room={room} /></Section>
 
           <Section title="What you pay">
             <p className="mb-3 font-semibold">Every month, for one bed ({roomName(room).toLowerCase().replace(', ac', ', AC')})</p>
@@ -112,6 +120,7 @@ function Detail({ pg, reload }: { pg: Pg; reload: () => void }) {
           <Section title="About this home">
             <p className="max-w-prose whitespace-pre-line">{pg.description}</p>
             {pg.amenities.length > 0 && <ul className="mt-5 grid gap-x-8 sm:grid-cols-2">{pg.amenities.map((a) => <li key={a} className="border-b border-line py-2">{a}</li>)}</ul>}
+            {pg.nearby.length > 0 && <><h3 className="mt-6 mb-1.5">Close by, says the owner</h3><p>{pg.nearby.join(', ')}</p></>}
             {pg.houseRules && <><h3 className="mt-6 mb-1.5">House rules</h3><p className="max-w-prose whitespace-pre-line">{pg.houseRules}</p></>}
           </Section>
 
@@ -120,14 +129,15 @@ function Detail({ pg, reload }: { pg: Pg; reload: () => void }) {
               <ul className="grid gap-8">{pg.reviews.map((r) => (
                 <li key={r.id}><p><strong>{r.by}</strong>, moved in {day(r.movedInOn)}</p>
                   <p className="my-2 max-w-prose whitespace-pre-line">{r.text}</p>
-                  <p className="flex flex-wrap gap-x-4 text-soft">{RATINGS.filter(([k]) => r[k] !== null).map(([k, label]) => <span key={k}>{label} {r[k]} out of 5</span>)}</p></li>
+                  <p className="flex flex-wrap gap-x-4 text-soft">{RATINGS.filter(([k]) => r[k] !== null).map(([k, label]) => <span key={k}>{label} {r[k]} out of 5</span>)}</p>{user?.role !== 'ADMIN' && <Report kind="REVIEW" id={r.id} label="Report this review" title="Report a review" />}</li>
               ))}</ul>
             )}
           </Section>
+          {canBook && <Report kind="HOME" id={pg.id} label="Report this home" title="Report this home" />}
         </div>
 
         <aside className="hidden lg:block"><div className="sticky top-6 grid gap-3 rounded-[32px] bg-yellow p-6">
-          <p className="font-semibold">{roomName(room)}</p><Price paise={room.allInPaise} /><p><Beds free={room.availableBeds} /></p>{book}{keep}
+          <p className="font-semibold">{roomName(room)}</p><Price paise={room.allInPaise} /><p><Beds free={room.availableBeds} next={room.freeOn[0]} /></p>{book}{keep}
         </div></aside>
       </div>
       <div className="mt-2 px-4 lg:hidden">{keep}</div>

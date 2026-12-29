@@ -72,6 +72,11 @@ const demos: Demo[] = [
     rooms: [[2, true, true, 9000, 18000, 10, 3], [3, false, true, 7000, 14000, 9, 2]], charges: [['Electricity (fixed)', 600, true, 'MONTHLY']] },
 ];
 
+const NEARBY: Record<string, string[]> = {
+  Nagavara: ['Manyata Tech Park', 'Elements Mall'], Thanisandra: ['Manyata Tech Park'], Rachenahalli: ['Manyata Tech Park', 'Rachenahalli Lake'], Hebbal: ['Hebbal Lake'],
+  Gachibowli: ['Financial District', 'University of Hyderabad'], Hinjawadi: ['Rajiv Gandhi Infotech Park'], 'Laxmi Nagar': ['Laxmi Nagar metro station'],
+};
+
 export async function seed(db: PrismaClient) {
   const host = new URL(env.DATABASE_URL).hostname;
   if (isProduction || !['localhost', '127.0.0.1'].includes(host)) {
@@ -100,10 +105,10 @@ export async function seed(db: PrismaClient) {
       };
     }));
     const p = await db.property.create({ data: {
-      ownerId: owners[d.owner ?? 0].id, isDemo: true, name: d.name, description: d.about, address: d.address, city: d.city ?? 'Bengaluru', locality: d.locality, pinCode: d.pin,
+      ownerId: owners[d.owner ?? 0].id, isDemo: true, name: d.name, nearby: NEARBY[d.locality] ?? [], furnishing: (['FULL', 'SEMI', 'NONE'] as const)[i % 3], kind: (['PG', 'PG', 'HOSTEL', 'PG', 'BHK2', 'PG'] as const)[i % 6], description: d.about, address: d.address, city: d.city ?? 'Bengaluru', locality: d.locality, pinCode: d.pin,
       genderType: d.gender, food: d.food, amenities: d.amenities, houseRules: d.rules, noticeDays: d.notice, status: d.status, rejectionReason: d.reason,
       submittedAt: checkedAt, approvedAt: checked ? checkedAt : null,
-      rooms: { create: d.rooms.map(([sharing, ac, attachedBathroom, rent, deposit, totalBeds, availableBeds]) => ({ sharing, ac, attachedBathroom, rentPaise: rent * 100, depositPaise: deposit * 100, totalBeds, availableBeds })) },
+      rooms: { create: d.rooms.map(([sharing, ac, attachedBathroom, rent, deposit, totalBeds, availableBeds]) => ({ sharing, ac, attachedBathroom, rentPaise: rent * 100, depositPaise: deposit * 100, totalBeds, availableBeds, ...(!availableBeds && { openings: { create: { freeOn: dateOnly(today(12)) } } }) })) },
       charges: { create: d.charges.map(([name, amount, compulsory, frequency]) => ({ name, amountPaise: amount * 100, compulsory, frequency })) },
       photos: { create: pictures.map((file, position) => ({ file, position, takenOn: dateOnly(today(-20 - i * 3)), takenBy: 'OWNER' as const })) },
       licences: { create: licences },

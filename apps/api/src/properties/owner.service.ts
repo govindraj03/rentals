@@ -9,7 +9,7 @@ import { allIn, lockProperty, missing, monthlyCharges } from './rules';
 const MAX_PGS = 20;
 const MAX_PHOTOS = 12;
 const full = {
-  rooms: { orderBy: { rentPaise: 'asc' } }, charges: { orderBy: { id: 'asc' } }, photos: { orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] },
+  rooms: { orderBy: { rentPaise: 'asc' }, include: { openings: { orderBy: { freeOn: 'asc' } } } }, charges: { orderBy: { id: 'asc' } }, photos: { orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] },
   licences: { select: { id: true, type: true, number: true, expiresOn: true, checkStatus: true, checkedAt: true } },
 } satisfies Prisma.PropertyInclude;
 type Full = Prisma.PropertyGetPayload<{ include: typeof full }>;
@@ -96,17 +96,49 @@ export class OwnerService {
     });
   }
 
-  /** One bed filled (-1) or vacated (+1). Not something an admin approved, so the home stays live. */
-  changeBeds(ownerId: string, id: string, roomId: string, change: 1 | -1) {
+  /** For bed counts and dates: not something an admin approved, so the home stays live. */
+  private counts(ownerId: string, id: string, work: (tx: Tx, old: Full) => Promise<unknown>) {
     return this.db.$transaction(async (tx) => {
       await lockProperty(tx, id);
       const old = await this.get(ownerId, id, tx);
       if (old.status === 'SUSPENDED') throw new ConflictException('This home is suspended, so it can’t be changed.');
-      const room = old.rooms.find((r) => r.id === roomId);
-      if (!room) throw new NotFoundException('That room type isn’t part of this home.');
-      const count = await tx.$executeRaw`UPDATE "RoomType" SET "availableBeds" = "availableBeds" + ${change} WHERE id = ${roomId} AND "availableBeds" + ${change} BETWEEN 0 AND "totalBeds"`;
-      if (!count) throw new ConflictException(change < 0 ? 'No free beds are left in that room type.' : 'All beds in that room type are already free.');
+      await work(tx, old);
       return this.get(ownerId, id, tx);
+    });
+  }
+  private roomIn(old: Full, roomId: string) {
+    const room = old.rooms.find((r) => r.id === roomId);
+    if (!room) throw new NotFoundException('That room type isn’t part of this home.');
+    return room;
+  }
+  /** Adds or takes away one bed, and refuses to pass zero or the total. */
+  private async shift(tx: Tx, roomId: string, change: 1 | -1) {
+    const count = await tx.$executeRaw`UPDATE "RoomType" SET "availableBeds" = "availableBeds" + ${change} WHERE id = ${roomId} AND "availableBeds" + ${change} BETWEEN 0 AND "totalBeds"`;
+    if (!count) throw new ConflictException(change < 0 ? 'No free beds are left in that room type.' : 'All beds in that room type are already free.');
+  }
+
+  /** One bed filled (-1) or vacated (+1). */
+  changeBeds(ownerId: string, id: string, roomId: string, change: 1 | -1) {
+    return this.counts(ownerId, id, (tx, old) => this.shift(tx, this.roomIn(old, roomId).id, change));
+  }
+
+  /** A bed that is taken now and will be free from a date. */
+  addOpening(ownerId: string, id: string, roomId: string, freeOn: string) {
+    return this.counts(ownerId, id, (tx, old) => {
+      const room = this.roomIn(old, roomId);
+      if (room.openings.length >= room.totalBeds - room.availableBeds) throw new ConflictException('Every taken bed in that room type already has a date.');
+      return tx.opening.create({ data: { roomTypeId: roomId, freeOn: dateOnly(freeOn) } });
+    });
+  }
+
+  /** Takes a date away. With `left`, the person has gone and the bed is free now. */
+  endOpening(ownerId: string, id: string, openingId: string, left: boolean) {
+    return this.counts(ownerId, id, async (tx, old) => {
+      const opening = old.rooms.flatMap((r) => r.openings).find((o) => o.id === openingId);
+      if (!opening) throw new NotFoundException('That date has already been taken off.');
+      if (opening.moveInId) throw new ConflictException('This date comes from a tenant’s notice. Change it in Visit requests.');
+      await tx.opening.delete({ where: { id: openingId } });
+      if (left) await this.shift(tx, opening.roomTypeId, 1);
     });
   }
 

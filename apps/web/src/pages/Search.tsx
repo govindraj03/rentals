@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useGet } from '../lib/api';
 import { CITIES, cityOf } from '../lib/cities';
-import { plural, rupees } from '../lib/format';
+import { AMENITIES, FURNISHING, KIND, plural, rupees, today } from '../lib/format';
 import { Cards } from '../lib/pg';
 import type { PgCard } from '../lib/types';
-import { Button, Check, Choice, Empty, Failed, Loading, Select, Sheet, TextButton, useTitle } from '../lib/ui';
+import { Button, Check, Choice, Empty, Failed, Field, Loading, onSubmit, Select, Sheet, TextButton, useTitle } from '../lib/ui';
 import { BUDGETS } from './Home';
 
-const KEYS = ['city', 'locality', 'max', 'sharing', 'gender', 'food', 'ac', 'available'];
+const KEYS = ['city', 'locality', 'max', 'sharing', 'gender', 'food', 'ac', 'available', 'min', 'kind', 'furnishing', 'has', 'by', 'q'];
 
 export function Search() {
   const [params, setParams] = useSearchParams();
@@ -28,12 +28,16 @@ export function Search() {
   const get = (key: string) => params.get(key) ?? '';
   const max = Number(get('max'));
 
+  const min = Number(get('min'));
+  const has = get('has').split(',').filter(Boolean);
+  const prices = (now: number) => [...new Set([...BUDGETS, ...(now > 0 ? [now] : [])])].sort((a, b) => a - b).map((b) => <option key={b} value={b}>{rupees(b * 100)}</option>);
+
   const place = (
     <>
+      <div className="col-span-full"><Field key={get('q')} label="PIN code, landmark, office or college" name="q" type="search" enterKeyHint="search" maxLength={80} defaultValue={get('q')} onBlur={(e) => { if (e.target.value.trim() !== get('q')) set('q', e.target.value.trim()); }} className="min-h-11 w-full border-b-2 border-ink bg-transparent text-xl" /></div>
       <Select bar label="City" value={city} onChange={(e) => setCity(e.target.value)}><option value="">All cities</option>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</Select>
       <Select bar label="Locality" value={get('locality')} disabled={!known} onChange={(e) => set('locality', e.target.value)}><option value="">{known ? 'Anywhere' : 'Choose a city'}</option>{known?.areas.map((l) => <option key={l}>{l}</option>)}</Select>
-      <Select bar label="Highest all-in price" value={get('max')} onChange={(e) => set('max', e.target.value)}><option value="">Any price</option>
-        {[...new Set([...BUDGETS, ...(max > 0 ? [max] : [])])].sort((a, b) => a - b).map((b) => <option key={b} value={b}>{rupees(b * 100)}</option>)}</Select>
+      <Select bar label="Highest all-in price" value={get('max')} onChange={(e) => set('max', e.target.value)}><option value="">Any price</option>{prices(max)}</Select>
     </>
   );
   const more = (id: string) => (
@@ -42,15 +46,20 @@ export function Search() {
       <Choice label="Who can stay" name={`${id}g`} value={get('gender')} onChange={(v) => set('gender', v)} options={[['', 'Any'], ['WOMEN', 'Women only'], ['MEN', 'Men only'], ['COLIVING', 'Co-living']]} />
       <Choice label="Food" name={`${id}f`} value={get('food')} onChange={(v) => set('food', v)} options={[['', 'Any'], ['VEG', 'Veg only'], ['BOTH', 'Veg and non-veg'], ['NONE', 'No food']]} />
       <div><Check label="AC room" checked={get('ac') === '1'} onChange={(e) => set('ac', e.target.checked ? '1' : '')} /><Check label="Has a free bed now" checked={get('available') === '1'} onChange={(e) => set('available', e.target.checked ? '1' : '')} /></div>
+      <Field label="Moving in by" type="date" min={today()} max={today(365)} value={get('by')} onChange={(e) => set('by', e.target.value)} />
+      <Select label="Lowest all-in price" value={get('min')} onChange={(e) => set('min', e.target.value)}><option value="">Any price</option>{prices(min)}</Select>
+      <Select label="Kind of place" value={get('kind')} onChange={(e) => set('kind', e.target.value)}><option value="">Any</option>{Object.entries(KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
+      <Select label="Furniture" value={get('furnishing')} onChange={(e) => set('furnishing', e.target.value)}><option value="">Any</option>{Object.entries(FURNISHING).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
+      <fieldset><legend className="font-medium">Must have</legend>{AMENITIES.map((a) => <Check key={a} label={a} checked={has.includes(a)} onChange={(e) => set('has', (e.target.checked ? [...has, a] : has.filter((x) => x !== a)).join(','))} />)}</fieldset>
     </div>
   );
-  const extra = active.filter(([k]) => k !== 'city' && k !== 'locality' && k !== 'max').length;
+  const extra = active.filter(([k]) => k !== 'city' && k !== 'locality' && k !== 'max' && k !== 'q').length;
   const count = data ? plural(data.length, 'home') : 'Homes';
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-16 md:px-6 md:pt-12">
       <h1 className="mb-5">{title}</h1>
-      <form aria-label="Place and price" className="grid grid-cols-2 items-end max-md:[&>:nth-child(3)]:col-span-2 gap-x-5 gap-y-4 rounded-[28px] bg-yellow p-5 md:gap-x-8 md:rounded-[40px] md:px-10 md:py-7 md:grid-cols-3" onSubmit={(e) => e.preventDefault()}>
+      <form aria-label="Place and price" className="grid grid-cols-2 items-end max-md:[&>:nth-child(4)]:col-span-2 gap-x-5 gap-y-4 rounded-[28px] bg-yellow p-5 md:gap-x-8 md:rounded-[40px] md:px-10 md:py-7 md:grid-cols-3" onSubmit={onSubmit(({ q }) => set('q', q.trim()))}>
         {place}<Button className="col-span-full lg:hidden" onClick={() => setOpen(true)}>More filters{extra > 0 && ` (${extra} on)`}</Button>
       </form>
       <div className="lg:mt-8 lg:grid lg:grid-cols-[17rem_1fr] lg:gap-12">

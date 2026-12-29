@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { day, dayShort, GENDER, photoUrl, plural, roomName, rupees } from './format';
+import { day, dayShort, GENDER, KIND, photoUrl, plural, roomName, rupees } from './format';
 import type { PgCard, Photo } from './types';
 import { DemoTag, Tick } from './ui';
 
@@ -9,7 +9,7 @@ export const Price = ({ paise, board }: { paise: number; board?: boolean }) => (
     <strong className={`leading-none font-normal tracking-[-0.04em] ${board ? 'text-5xl' : 'text-[40px]'}`}>{rupees(paise)}</strong><span>a month, all-in</span>
   </p>
 );
-export const Beds = ({ free }: { free: number }) => free > 0 ? <strong className="font-medium">{plural(free, 'bed')} free</strong> : <strong className="font-medium text-brick">Full right now</strong>;
+export const Beds = ({ free, next }: { free: number; next?: string }) => free > 0 ? <strong className="font-medium">{plural(free, 'bed')} free</strong> : next ? <strong className="font-medium">Full now. A bed is expected {dayShort(next)}</strong> : <strong className="font-medium text-brick">Full right now</strong>;
 export const photoNote = (p: Photo) => `Taken ${day(p.takenOn)} by ${p.takenBy === 'OWNER' ? 'the owner' : 'RentTent'}`;
 
 export function Card({ pg, eager }: { pg: PgCard; eager?: boolean }) {
@@ -20,11 +20,11 @@ export function Card({ pg, eager }: { pg: PgCard; eager?: boolean }) {
         {pg.isDemo && <span className="absolute top-3 left-3"><DemoTag /></span>}
       </div>
       <div className="mt-3"><Price paise={pg.room.allInPaise} /></div>
-      <p className="mt-2.5 text-lg leading-snug"><Beds free={pg.room.availableBeds} /></p>
+      <p className="mt-2.5 text-lg leading-snug"><Beds free={pg.room.availableBeds} next={pg.room.freeOn[0]} /></p>
       <p>{roomName(pg.room)}, {GENDER[pg.genderType].toLowerCase()}</p>
       {pg.tradeCheckedAt && <p className="mt-1.5 flex gap-2 font-medium text-green"><Tick />Trade licence checked {dayShort(pg.tradeCheckedAt)}</p>}
       <h3 className="mt-2.5"><Link to={`/home/${pg.id}`} className="underline-offset-4 after:absolute after:inset-0 after:rounded-3xl hover:underline">{pg.name}</Link></h3>
-      <p className="text-soft">{pg.locality}, {pg.city}{pg.otherRooms > 0 && `. ${plural(pg.otherRooms, 'other room type')}`}</p>
+      <p className="text-soft">{pg.kind !== 'PG' && `${KIND[pg.kind]}. `}{pg.locality}, {pg.city}{pg.otherRooms > 0 && `. ${plural(pg.otherRooms, 'other room type')}`}</p>
       {pg.photo && <p className="text-[15px] text-soft">Photo taken {dayShort(pg.photo.takenOn)} by {pg.photo.takenBy === 'OWNER' ? 'the owner' : 'RentTent'}</p>}
     </li>
   );

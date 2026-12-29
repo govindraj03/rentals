@@ -1,9 +1,9 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Put, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { Limit } from '../common/limits';
 import { text, Valid } from '../common/validate';
-import { type AppRequest, Me, Public } from './access';
+import { type AppRequest, Me, Public, SignedIn } from './access';
 import { AuthService } from './auth.service';
 import { Sessions, type SessionUser } from './sessions';
 
@@ -14,6 +14,8 @@ export const phone = z.string({ error: 'Enter your mobile number.' })
   .pipe(z.string().regex(/^[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number.'));
 
 export const SignUp = z.strictObject({ name: text('your name', 2, 80), email, phone, password });
+const Profile = SignUp.pick({ name: true, phone: true });
+const NewPassword = z.strictObject({ current: z.string({ error: 'Enter your current password.' }).min(1, 'Enter your current password.').max(200), password });
 const LogIn = z.strictObject({ email, password: z.string({ error: 'Enter your password.' }).min(1, 'Enter your password.').max(200) });
 const Forgot = z.strictObject({ email });
 const Reset = z.strictObject({ token: z.string().min(20).max(100), password });
@@ -26,6 +28,19 @@ export class AuthController {
   @Get('me')
   me(@Me() user?: SessionUser) {
     return { user: user ?? null };
+  }
+
+  @SignedIn()
+  @Put('profile')
+  profile(@Me() me: SessionUser, @Body(new Valid(Profile)) body: z.infer<typeof Profile>) { return this.auth.saveProfile(me.id, body); }
+
+  @SignedIn()
+  @Limit(10, 15)
+  @HttpCode(200)
+  @Post('password')
+  async newPassword(@Me() me: SessionUser, @Body(new Valid(NewPassword)) body: z.infer<typeof NewPassword>, @Res({ passthrough: true }) res: Response) {
+    await this.auth.changePassword(res, me.id, body.current, body.password);
+    return { ok: true };
   }
 
   // The address decides the kind of account. A role is never read from the request.

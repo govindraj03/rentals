@@ -1,16 +1,19 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api, useGet } from '../../lib/api';
-import { plural, roomName, rupees, STATUS, today } from '../../lib/format';
-import type { OwnerPg } from '../../lib/types';
-import { Button, DemoTag, Empty, Failed, Field, LinkButton, Loading, Note, onSubmit, Page, Tag, useAction } from '../../lib/ui';
+import { day, plural, roomName, rupees, STATUS, today } from '../../lib/format';
+import type { OwnerPg, OwnerRoom } from '../../lib/types';
+import { Button, DemoTag, Empty, Failed, Field, LinkButton, Loading, Note, onSubmit, Page, Sheet, Tag, TextButton, useAction } from '../../lib/ui';
 
 export const statusTone = (s: OwnerPg['status']) => ({ DRAFT: 'plain', SUBMITTED: 'wait', APPROVED: 'good', REJECTED: 'bad', SUSPENDED: 'bad' } as const)[s];
 export const tradeExpired = (pg: Pick<OwnerPg, 'licences'>) => pg.licences.some((l) => l.type === 'TRADE' && l.expiresOn.slice(0, 10) < today());
 
 /** One tap when someone comes or goes. Move-ins and move-outs recorded on a visit are counted without it. */
 function BedCounts({ pg, reload }: { pg: OwnerPg; reload: () => void }) {
-  const { busy, error, run } = useAction();
+  const { busy, error, fields, run } = useAction();
   const change = (roomId: string, by: number) => run(() => api('POST', `/owner/properties/${pg.id}/rooms/${roomId}/beds`, { change: by })).then(reload);
+  const act = (method: string, path: string, body?: unknown) => run(() => api(method, `/owner/properties/${pg.id}/${path}`, body)).then((ok) => { if (ok) setDating(null); reload(); });
+  const [dating, setDating] = useState<OwnerRoom | null>(null);
   return (
     <>
       <ul className="mt-3 grid gap-3">{pg.rooms.map((r) => (
@@ -20,9 +23,22 @@ function BedCounts({ pg, reload }: { pg: OwnerPg; reload: () => void }) {
             <Button look="line" className="px-4" disabled={busy || r.availableBeds < 1} aria-label={`Bed filled, ${roomName(r)}`} onClick={() => change(r.id, -1)}>Bed filled</Button>
             <Button look="line" className="px-4" disabled={busy || r.availableBeds >= r.totalBeds} aria-label={`Bed vacated, ${roomName(r)}`} onClick={() => change(r.id, 1)}>Bed vacated</Button>
           </div>
+          {r.openings.length > 0 && <ul className="w-full">{r.openings.map((o) => (
+            <li key={o.id} className="flex flex-wrap items-center gap-x-4">{o.freeOn.slice(0, 10) <= today() ? 'Was due to be free on' : 'A bed will be free on'} {day(o.freeOn)}{o.moveInId ? '. From a tenant’s notice.'
+              : <span className="flex gap-4"><TextButton disabled={busy} onClick={() => act('POST', `openings/${o.id}/vacated`)}>They’ve left</TextButton><TextButton disabled={busy} onClick={() => act('DELETE', `openings/${o.id}`)}>Take off</TextButton></span>}</li>
+          ))}</ul>}
+          {r.openings.length < r.totalBeds - r.availableBeds && <TextButton onClick={() => setDating(r)} aria-label={`Someone is leaving soon, ${roomName(r)}`}>Someone is leaving soon</TextButton>}
         </li>
       ))}</ul>
-      {error && <Note tone="bad" className="mt-3">{error}</Note>}
+      {error && !dating && <Note tone="bad" className="mt-3">{error}</Note>}
+      <Sheet title="Someone is leaving soon" open={dating !== null} onClose={() => setDating(null)}>
+        <form className="grid gap-5" noValidate onSubmit={onSubmit((v) => dating && act('POST', `rooms/${dating.id}/openings`, v))}>
+          <p>The bed shows as free from this day. It isn’t counted as free now.</p>
+          <Field label="First free day" name="freeOn" type="date" min={today(1)} max={today(365)} defaultValue={today(30)} error={fields.freeOn} />
+          {error && !fields.freeOn && <Note tone="bad">{error}</Note>}
+          <Button type="submit" disabled={busy}>Add the date</Button>
+        </form>
+      </Sheet>
     </>
   );
 }

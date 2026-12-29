@@ -2,9 +2,9 @@ import { type ReactNode, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { api, useGet } from '../../lib/api';
 import { CITIES } from '../../lib/cities';
-import { allIn, day, FOOD, GENDER, LICENCE, photoUrl, plural, roomName, rupees, SHARING, STATUS, today, toPaise } from '../../lib/format';
+import { allIn, AMENITIES, day, FOOD, FURNISHING, GENDER, KIND, LICENCE, photoUrl, plural, roomName, rupees, SHARING, STATUS, today, toPaise } from '../../lib/format';
 import { photoNote, Price } from '../../lib/pg';
-import type { Charge, Food, Gender, LicenceType, OwnerPg } from '../../lib/types';
+import type { Charge, Food, Furnishing, Gender, Kind, LicenceType, OwnerPg } from '../../lib/types';
 import { Area, Button, Check, Choice, Failed, Field, Loading, Note, Page, Select, Tag, TextButton, useAction, useShowCurrent } from '../../lib/ui';
 import { statusTone, tradeExpired } from './MyPgs';
 
@@ -59,15 +59,14 @@ function Actions({ act, live, children }: { act: StepProps['act']; live: boolean
 /** True when the person pressed "Save draft", which saves without moving on. */
 const stays = (e: React.FormEvent) => (e.nativeEvent as SubmitEvent).submitter?.hasAttribute('data-stay') ?? false;
 
-const AMENITIES = ['Wi-Fi', 'Washing machine', 'Power backup', 'Housekeeping', 'Lift', 'Two-wheeler parking', 'Common kitchen', 'Fridge', 'Drinking water', 'CCTV at entrance', 'Study room', 'Gym corner'];
 function Basics({ pg, save, act }: StepProps) {
   const [f, setF] = useState({
-    name: pg.name, description: pg.description, address: pg.address, city: pg.city, locality: pg.locality, pinCode: pg.pinCode, genderType: pg.genderType, food: pg.food,
+    name: pg.name, description: pg.description, address: pg.address, city: pg.city, locality: pg.locality, pinCode: pg.pinCode, kind: pg.kind, furnishing: pg.furnishing, nearby: pg.nearby.join('\n'), genderType: pg.genderType, food: pg.food,
     amenities: pg.amenities, houseRules: pg.houseRules, noticeDays: String(pg.noticeDays),
   });
-  const text = (k: 'name' | 'description' | 'address' | 'locality' | 'pinCode' | 'houseRules' | 'noticeDays') => ({ value: f[k], error: act.fields[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
+  const text = (k: 'name' | 'description' | 'address' | 'locality' | 'pinCode' | 'houseRules' | 'noticeDays' | 'nearby') => ({ value: f[k], error: act.fields[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
   return (
-    <form className="grid max-w-2xl gap-6" noValidate onSubmit={(e) => { e.preventDefault(); save(() => api('PUT', `/owner/properties/${pg.id}/details`, { ...f, noticeDays: f.noticeDays.trim() ? Number(f.noticeDays) : null }), stays(e)); }}>
+    <form className="grid max-w-2xl gap-6" noValidate onSubmit={(e) => { e.preventDefault(); save(() => api('PUT', `/owner/properties/${pg.id}/details`, { ...f, nearby: f.nearby.split('\n').map((s) => s.trim()).filter(Boolean), noticeDays: f.noticeDays.trim() ? Number(f.noticeDays) : null }), stays(e)); }}>
       <Field label="Name of your home" hint="Use the same name as your trade licence." {...text('name')} />
       <Area label="Address" rows={2} hint="As written on your trade licence." {...text('address')} />
       <div className="grid gap-6 sm:grid-cols-2">
@@ -75,12 +74,15 @@ function Basics({ pg, save, act }: StepProps) {
         <Select label="Locality" {...text('locality')} disabled={!f.city}><option value="">{f.city ? 'Choose one' : 'Choose the city first'}</option>{CITIES[f.city]?.areas.map((l) => <option key={l}>{l}</option>)}</Select>
         <Field label="PIN code" inputMode="numeric" maxLength={6} {...text('pinCode')} />
       </div>
+      <Select label="What kind of place is it?" value={f.kind} hint="Rent is always for one bed, in a flat too." onChange={(e) => setF({ ...f, kind: e.target.value as Kind })}>{Object.entries(KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
+      <Choice label="Furniture" name="furnishing" options={FURNISHING} value={f.furnishing} onChange={(furnishing: Furnishing) => setF({ ...f, furnishing })} />
       <Choice label="Who can stay?" name="gender" options={GENDER} value={f.genderType} onChange={(genderType: Gender) => setF({ ...f, genderType })} />
       <Choice label="Do you serve food?" name="food" options={FOOD} value={f.food} onChange={(food: Food) => setF({ ...f, food })} />
       {f.food && f.food !== 'NONE' && <Note>You’ll need to upload your food licence (FSSAI) in step 5.</Note>}
       <Area label="Describe your home" hint="What is it like to live there? Mention mealtimes, the street and who it suits." {...text('description')} />
       <fieldset><legend className="mb-1.5 font-semibold">What is included?</legend><div className="grid gap-x-6 sm:grid-cols-2">{[...new Set([...AMENITIES, ...pg.amenities])].map((a) => (
         <Check key={a} label={a} checked={f.amenities.includes(a)} onChange={(e) => setF({ ...f, amenities: e.target.checked ? [...f.amenities, a] : f.amenities.filter((x) => x !== a) })} />))}</div></fieldset>
+      <Area label="Offices, colleges and landmarks close by (optional)" hint="One on each line. People can search for these." rows={3} {...text('nearby')} error={act.fields.nearby ?? Object.entries(act.fields).find(([k]) => k.startsWith('nearby.'))?.[1]} />
       <Area label="House rules (optional)" hint="Gate timing, visitors, smoking." rows={3} {...text('houseRules')} />
       <Field label="Notice period in days" inputMode="numeric" className="min-h-12 w-32 rounded-2xl border border-soft px-3" {...text('noticeDays')} />
       <Actions act={act} live={pg.status === 'APPROVED'} />

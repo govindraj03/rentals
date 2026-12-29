@@ -1,0 +1,71 @@
+import { Body, ConflictException, Controller, Get, HttpCode, Injectable, NotFoundException, Param, Post } from '@nestjs/common';
+import { Prisma, type Report } from '@prisma/client';
+import { z } from 'zod';
+import { Me, Only, SignedIn } from '../auth/access';
+import type { SessionUser } from '../auth/sessions';
+import { Limit } from '../common/limits';
+import { Db } from '../common/prisma';
+import { text, Valid } from '../common/validate';
+import { isPublic } from '../properties/rules';
+
+const Form = z.strictObject({ kind: z.enum(['HOME', 'REVIEW']), targetId: z.string().max(40), reason: text('what is wrong', 10, 500) });
+type ReportInput = z.infer<typeof Form>;
+
+/** Anyone signed in can report a home or a review. An admin reads every report and decides. */
+@Injectable()
+export class ReportsService {
+  constructor(private readonly db: Db) {}
+
+  /** People can report only what they can see. */
+  private async sees(me: SessionUser, { kind, targetId: id }: ReportInput) {
+    if (kind === 'HOME') return this.db.property.count({ where: { id, ...isPublic() } });
+    return this.db.review.count({ where: { id, status: 'PUBLISHED', moveIn: { visit: { property: { OR: [isPublic(), { ownerId: me.id }] } } } } });
+  }
+
+  async add(me: SessionUser, body: ReportInput) {
+    if (!await this.sees(me, body)) throw new NotFoundException('That isn’t on RentTent any more.');
+    try { await this.db.report.create({ data: { ...body, byId: me.id } }); } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException('You have already reported this. We’ll look at it.');
+      throw e;
+    }
+    return { ok: true };
+  }
+
+  private async about(r: Report) {
+    if (r.kind === 'HOME') return { home: await this.db.property.findUnique({ where: { id: r.targetId }, select: { id: true, name: true, status: true } }) };
+    return { review: await this.db.review.findUnique({ where: { id: r.targetId }, select: { id: true, text: true, status: true, moveIn: { select: { visit: { select: { property: { select: { id: true, name: true } } } } } } } }) };
+  }
+
+  async list() {
+    const rows = await this.db.report.findMany({ where: { closedAt: null }, orderBy: { createdAt: 'asc' }, take: 100, include: { by: { select: { name: true, role: true } } } });
+    return Promise.all(rows.map(async (r) => ({ id: r.id, kind: r.kind, reason: r.reason, createdAt: r.createdAt, by: r.by, ...await this.about(r) })));
+  }
+
+  async close(me: SessionUser, id: string) {
+    await this.db.$transaction(async (tx) => {
+      const { count } = await tx.report.updateMany({ where: { id, closedAt: null }, data: { closedAt: new Date() } });
+      if (!count) throw new NotFoundException('That report is already closed.');
+      await tx.auditLog.create({ data: { actorId: me.id, action: 'CLOSED_REPORT', entity: 'Report', entityId: id } });
+    });
+    return { ok: true };
+  }
+}
+
+@Controller()
+export class ReportsController {
+  constructor(private readonly reports: ReportsService) {}
+
+  @SignedIn()
+  @Limit(20, 60)
+  @Post('reports')
+  add(@Me() me: SessionUser, @Body(new Valid(Form)) body: ReportInput) { return this.reports.add(me, body); }
+
+  @Only('ADMIN')
+  @Get('admin/reports')
+  list() { return this.reports.list(); }
+
+  @Only('ADMIN')
+  @HttpCode(200)
+  @Post('admin/reports/:id/close')
+  close(@Me() me: SessionUser, @Param('id') id: string) { return this.reports.close(me, id); }
+}

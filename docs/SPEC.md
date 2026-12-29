@@ -36,14 +36,16 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 ## Data
 
 - **User:** name, email, phone, password hash, role (TENANT, OWNER, ADMIN), suspended
-- **Property:** owner, name, description, address, city, locality, PIN code, gender type (MEN, WOMEN, COLIVING), food (NONE, VEG, BOTH), amenities, house rules, notice period, status, rejection reason
+- **Property:** owner, name, description, address, city, locality, PIN code, kind (PG, hostel, 1–3 BHK flat, house), furnishing, nearby places, gender type (MEN, WOMEN, COLIVING), food (NONE, VEG, BOTH), amenities, house rules, notice period, status, rejection reason
 - **Room type:** property, sharing (1, 2, 3, 4), AC, attached bathroom, monthly rent in paise, deposit in paise, total beds, available beds
 - **Charge:** property, name, amount in paise, compulsory, how often
 - **Photo:** property, file, date taken, taken by (OWNER or RENTTENT)
 - **Licence:** property, type (TRADE, FSSAI, FIRE), number, file, expiry date, check status, checked by, checked at
 - **Visit:** tenant, property, room type, date and time, status, notes
 - **Move-in:** visit, bed type, date, confirmed by tenant, confirmed by owner, moved out at, success fee in paise, fee paid
-- **Review:** move-in, ratings (cleanliness, food, safety, owner, value), text, status
+- **Opening:** room type, the day a taken bed should be free, and the move-in it belongs to if it came from a notice
+- **Review:** move-in, ratings (cleanliness, food, safety, owner, value, facilities, repairs, location, deposit return), text, status
+- **Report:** what it is about, who sent it, reason, when it was dealt with
 - **Audit log:** who, what, which record, when
 
 ## Statuses
@@ -61,6 +63,11 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 - Phone numbers are shared only once a visit is CONFIRMED.
 - A move-in counts only when both tenant and owner confirm it. The available bed count then drops by one.
 - After a move-in, either side can record the move-out, once. The bed is free again straight away and the other side gets an email.
+- Either side can give notice with a leaving date, and owners can add a date for any taken bed. The calendar counts that bed as free from that day. It isn't free now, and a date that passes shows nothing until someone says the person left.
+- A home with no free bed can still be visited if a bed is expected.
+- Rent is for one bed in every kind of place, flats and houses included.
+- Signed-in people can report a home or a review once. Only admins read reports.
+- Changing a password logs out the person's other devices.
 - Owners can also mark one bed filled or vacated for people who came or left outside RentTent. This does not send the PG back for review.
 - Open pages show bed and visit changes within about a second, without a refresh.
 - The success fee is recorded in the admin panel and collected outside the app for now.
@@ -74,7 +81,7 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 
 ## Search filters
 
-Locality, maximum all-in price, sharing, gender type, food, AC, available now.
+City, locality, words (name, address, PIN code, nearby places), lowest and highest all-in price, sharing, gender type, food, AC, facilities, kind of place, furniture, available now, and free by a date.
 
 ## Pilot numbers for admin
 

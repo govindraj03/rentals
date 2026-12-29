@@ -3,11 +3,13 @@ import { Layout } from './Layout';
 import { For, SessionProvider } from './lib/session';
 import { LinkButton, Page } from './lib/ui';
 import { Emails, ForgotPassword, LogIn, ResetPassword, SignUp } from './pages/Accounts';
-import { Log, MoveIns, Numbers, Queue, Reviews, ReviewPg, Users } from './pages/admin/Admin';
+import { Log, MoveIns, Numbers, Queue, Reports, Reviews, ReviewPg, Users } from './pages/admin/Admin';
 import { ForOwners, Home } from './pages/Home';
 import { EditPg } from './pages/owner/EditPg';
 import { MyPgs, NewPg } from './pages/owner/MyPgs';
+import { Compare } from './pages/Compare';
 import { PgPage } from './pages/PgPage';
+import { Profile } from './pages/Profile';
 import { Search } from './pages/Search';
 import { Saved, Visits } from './pages/Visits';
 
@@ -19,6 +21,8 @@ export function App() {
           <Route index element={<Home />} />
           <Route path="search" element={<Search />} />
           <Route path="home/:id" element={<PgPage />} />
+          <Route path="compare" element={<Compare />} />
+          <Route path="profile" element={<For><Profile /></For>} />
           <Route path="for-owners" element={<ForOwners />} />
           <Route path="login" element={<LogIn />} />
           <Route path="signup" element={<SignUp />} />
@@ -40,6 +44,7 @@ export function App() {
           <Route path="admin/numbers" element={<For role="ADMIN"><Numbers /></For>} />
           <Route path="admin/move-ins" element={<For role="ADMIN"><MoveIns /></For>} />
           <Route path="admin/reviews" element={<For role="ADMIN"><Reviews /></For>} />
+          <Route path="admin/reports" element={<For role="ADMIN"><Reports /></For>} />
           <Route path="admin/log" element={<For role="ADMIN"><Log /></For>} />
 
           <Route path="*" element={<Page title="That page isn’t here"><LinkButton to="/">Go to the home page</LinkButton></Page>} />

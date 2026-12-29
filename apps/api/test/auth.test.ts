@@ -105,3 +105,17 @@ test('sign-up and password guessing are rate limited', async () => {
   for (let i = 0; i < 10; i++) await post('login', { email: user.email, password: 'wrong password' }).expect(401);
   await post('login', { email: user.email, password: PASSWORD }).expect(429);
 });
+
+test('people edit their own details, and a new password logs out other devices', async () => {
+  const me = await ctx.as('TENANT');
+  await request(ctx.http).put('/api/auth/profile').send({ name: 'New Name', phone: '9876500000' }).expect(401);
+  await me.put('/api/auth/profile').send({ name: 'New Name', phone: '123' }).expect(400);
+  await me.put('/api/auth/profile').send({ name: 'New Name', phone: '9876500000', role: 'ADMIN' }).expect(400);
+  expect((await me.put('/api/auth/profile').send({ name: 'New Name', phone: '9876500000' }).expect(200)).body.user).toMatchObject({ name: 'New Name', phone: '9876500000', role: 'TENANT' });
+  const other = request.agent(ctx.http);
+  await other.post('/api/auth/login').send({ email: me.user.email, password: PASSWORD }).expect(200);
+  await me.post('/api/auth/password').send({ current: 'not my password', password: 'another long one' }).expect(400);
+  await me.post('/api/auth/password').send({ current: PASSWORD, password: 'another long one' }).expect(200);
+  expect((await other.get('/api/auth/me')).body.user).toBeNull();
+  expect((await me.get('/api/auth/me')).body.user.name).toBe('New Name');
+});

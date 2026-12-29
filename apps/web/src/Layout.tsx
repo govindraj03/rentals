@@ -7,9 +7,9 @@ import { useShowCurrent } from './lib/ui';
 
 const NAV: Record<Role | 'VISITOR', [to: string, label: string][]> = {
   VISITOR: [['/search', 'Find a home'], ['/for-owners', 'For owners']],
-  TENANT: [['/search', 'Find a home'], ['/visits', 'My visits'], ['/saved', 'Saved']],
-  OWNER: [['/owner', 'My homes'], ['/owner/visits', 'Visit requests']],
-  ADMIN: [['/admin', 'Review'], ['/admin/numbers', 'Pilot numbers'], ['/admin/move-ins', 'Move-ins'], ['/admin/reviews', 'Reviews'], ['/admin/users', 'Users'], ['/admin/log', 'Log']],
+  TENANT: [['/search', 'Find a home'], ['/visits', 'My visits'], ['/saved', 'Saved'], ['/profile', 'Profile']],
+  OWNER: [['/owner', 'My homes'], ['/owner/visits', 'Visit requests'], ['/profile', 'Profile']],
+  ADMIN: [['/admin', 'Review'], ['/admin/reports', 'Reports'], ['/admin/numbers', 'Pilot numbers'], ['/admin/move-ins', 'Move-ins'], ['/admin/reviews', 'Reviews'], ['/admin/users', 'Users'], ['/admin/log', 'Log'], ['/profile', 'Profile']],
 };
 
 export const Logo = () => (

@@ -30,8 +30,8 @@ export function Queue() {
 }
 
 type LogEntry = { id: string; action: string; entity: string; entityId: string; detail: string; createdAt: string; actor: { name: string } };
-const ACTION: Record<string, string> = { APPROVED: 'approved', REJECTED: 'rejected', SUSPENDED: 'suspended', RESTORED: 'restored', CHECKED_LICENCE: 'checked a licence on', OPENED_LICENCE: 'opened a licence on', SET_FEE: 'set the fee on', HID_REVIEW: 'hid', SHOWED_REVIEW: 'showed' };
-const THING: Record<string, string> = { Property: 'a home', User: 'a user', MoveIn: 'a move-in', Review: 'a review' };
+const ACTION: Record<string, string> = { APPROVED: 'approved', REJECTED: 'rejected', SUSPENDED: 'suspended', RESTORED: 'restored', CHECKED_LICENCE: 'checked a licence on', OPENED_LICENCE: 'opened a licence on', SET_FEE: 'set the fee on', HID_REVIEW: 'hid', SHOWED_REVIEW: 'showed', CLOSED_REPORT: 'closed' };
+const THING: Record<string, string> = { Property: 'a home', User: 'a user', MoveIn: 'a move-in', Review: 'a review', Report: 'a report' };
 const LogList = ({ log }: { log: LogEntry[] }) => <ul>{log.map((l) => <li key={l.id} className="border-b border-line py-2.5"><span className="text-soft">{dayTime(l.createdAt)}</span><br />{l.actor.name} {ACTION[l.action] ?? l.action} {l.entity === 'Property' ? <Link className="underline" to={`/admin/home/${l.entityId}`}>a home</Link> : THING[l.entity]}{l.detail && `: ${LICENCE[l.detail as LicenceType] ?? l.detail}`}</li>)}</ul>;
 
 const CHECKS: [string, string][] = [['name', 'The name matches this home or its owner'], ['address', 'The address matches the listing'], ['number', 'The licence number matches what the owner typed'], ['expiry', 'The expiry date matches and hasn’t passed'], ['readable', 'The document is complete and easy to read']];
@@ -182,6 +182,32 @@ export function Reviews() {
       <p><strong>{r.moveIn.visit.property.name}</strong> {r.moveIn.visit.property.isDemo && <DemoTag />} {r.status === 'HIDDEN' && <Tag tone="bad">Hidden</Tag>}<br />{r.moveIn.visit.tenant.name}, {day(r.createdAt)}</p><p className="my-3 max-w-prose whitespace-pre-line">{r.text}</p>
       <Button look={r.status === 'HIDDEN' ? 'line' : 'warn'} disabled={act.busy} onClick={() => act.run(async () => { await api('PUT', `/admin/reviews/${r.id}`, { status: r.status === 'HIDDEN' ? 'PUBLISHED' : 'HIDDEN' }); reload(); })}>{r.status === 'HIDDEN' ? 'Show again' : 'Hide review'}</Button></li>)}</ul>
       : <Empty title="No reviews yet">Tenants can write one after a confirmed move-in.</Empty>}</Page>;
+}
+
+type AdminReport = {
+  id: string; kind: 'HOME' | 'REVIEW'; reason: string; createdAt: string; by: { name: string; role: Role };
+  home?: { id: string; name: string } | null; review?: { id: string; text: string; status: 'PUBLISHED' | 'HIDDEN'; moveIn: { visit: { property: { id: string; name: string } } } } | null;
+};
+function ReportItem({ r, reload }: { r: AdminReport; reload: () => void }) {
+  const act = useAction();
+  const home = r.home ?? r.review?.moveIn.visit.property;
+  return (
+    <li className="rounded-3xl bg-white p-4 md:p-6">
+      <h2 className="text-xl">{{ HOME: 'A home', REVIEW: 'A review' }[r.kind]}{home && <>: <Link className="underline" to={`/admin/home/${home.id}`}>{home.name}</Link></>}</h2>
+      <p className="text-soft">Reported by {r.by.name} ({r.by.role.toLowerCase()}), {dayTime(r.createdAt)}</p>
+      <p className="my-3 max-w-prose whitespace-pre-line">{r.reason}</p>
+      {r.review && <Note className="mb-3">The review says: {r.review.text}</Note>}
+      {act.error && <Note tone="bad" className="mb-3">{act.error}</Note>}
+      <div className="flex flex-wrap gap-3">
+        <Button disabled={act.busy} onClick={() => act.run(async () => { await api('POST', `/admin/reports/${r.id}/close`); reload(); })}>Dealt with</Button>
+        {r.review?.status === 'PUBLISHED' && <Button look="warn" disabled={act.busy} onClick={() => act.run(async () => { await api('PUT', `/admin/reviews/${r.review!.id}`, { status: 'HIDDEN' }); reload(); })}>Hide review</Button>}
+      </div>
+    </li>
+  );
+}
+export function Reports() {
+  const { data, error, reload } = useGet<AdminReport[]>('/admin/reports');
+  return <Page title="Reports">{error ? <Failed error={error} retry={reload} /> : !data ? <Loading /> : data.length ? <ul className="grid gap-4">{data.map((r) => <ReportItem key={r.id} r={r} reload={reload} />)}</ul> : <Empty title="No open reports">When someone reports a home or a review, it shows up here.</Empty>}</Page>;
 }
 
 export function Log() {

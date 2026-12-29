@@ -55,6 +55,23 @@ enum VisitStatus {
   NO_SHOW
   CANCELLED
 }
+enum PropertyKind {
+  PG
+  HOSTEL
+  BHK1
+  BHK2
+  BHK3
+  HOUSE
+}
+enum Furnishing {
+  FULL
+  SEMI
+  NONE
+}
+enum ReportKind {
+  HOME
+  REVIEW
+}
 enum ReviewStatus {
   PUBLISHED
   HIDDEN
@@ -77,6 +94,7 @@ model User {
   visits     Visit[]
   audits     AuditLog[]
   checks     Licence[]
+  reports    Report[]
 }
 
 model Session {
@@ -107,6 +125,10 @@ model Property {
   city            String         @default("")
   locality        String         @default("")
   pinCode         String         @default("")
+  kind            PropertyKind   @default(PG)
+  furnishing      Furnishing?
+  /// Offices, colleges and landmarks the owner says are close.
+  nearby          String[]       @default([])
   genderType      GenderType?
   food            Food?
   amenities       String[]       @default([])
@@ -145,10 +167,24 @@ model RoomType {
   totalBeds        Int
   availableBeds    Int
 
-  visits  Visit[]
-  moveIns MoveIn[]
+  visits   Visit[]
+  moveIns  MoveIn[]
+  openings Opening[]
 
   @@index([propertyId])
+}
+
+/// One bed that is taken now and is expected to be free from a date. It counts as free only once someone says the person left.
+model Opening {
+  id         String   @id @default(cuid())
+  roomTypeId String
+  roomType   RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  freeOn     DateTime @db.Date
+  /// Set when it comes from a tenant's notice, so it goes away with that notice.
+  moveInId   String?  @unique
+  moveIn     MoveIn?  @relation(fields: [moveInId], references: [id], onDelete: Cascade)
+
+  @@index([roomTypeId, freeOn])
 }
 
 model Charge {
@@ -238,7 +274,8 @@ model MoveIn {
   /// Set once, when either side says the tenant left. The bed is free again from then.
   movedOutAt          DateTime?
 
-  review Review?
+  review  Review?
+  opening Opening?
 }
 
 model Review {
@@ -250,9 +287,28 @@ model Review {
   safety      Int
   owner       Int
   value       Int
+  /// Added later, so older reviews don't have them. Deposit is empty until it has been settled.
+  facilities  Int?
+  maintenance Int?
+  location    Int?
+  deposit     Int?
   text        String
   status      ReviewStatus @default(PUBLISHED)
   createdAt   DateTime     @default(now())
+}
+
+model Report {
+  id        String     @id @default(cuid())
+  kind      ReportKind
+  targetId  String
+  byId      String
+  by        User       @relation(fields: [byId], references: [id])
+  reason    String
+  createdAt DateTime   @default(now())
+  closedAt  DateTime?
+
+  @@unique([kind, targetId, byId])
+  @@index([closedAt, createdAt])
 }
 
 model AuditLog {

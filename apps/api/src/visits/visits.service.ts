@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import type { Prisma, VisitStatus } from '@prisma/client';
 import type { SessionUser } from '../auth/sessions';
 import { Db } from '../common/prisma';
-import { dateOnly, isoDay } from '../common/validate';
+import { dateOnly, isoDay, today } from '../common/validate';
 import { Mailer } from '../mail/mailer';
 import { isPublic } from '../properties/rules';
 import type { AskInput, Move, MoveInInput, ReviewInput } from './visits.controller';
@@ -14,7 +14,7 @@ const person = { select: { name: true, phone: true, email: true, suspended: true
 const include = {
   tenant: person, roomType: { select: { id: true, sharing: true, ac: true } },
   property: { select: { id: true, name: true, address: true, city: true, locality: true, food: true, isDemo: true, ownerId: true, owner: person, rooms: { select: { id: true, sharing: true, ac: true, availableBeds: true } } } },
-  moveIn: { select: { roomTypeId: true, date: true, confirmedByTenantAt: true, confirmedByOwnerAt: true, movedOutAt: true, review: { select: { id: true } } } },
+  moveIn: { select: { roomTypeId: true, date: true, confirmedByTenantAt: true, confirmedByOwnerAt: true, movedOutAt: true, opening: { select: { freeOn: true } }, review: { select: { id: true } } } },
 } satisfies Prisma.VisitInclude;
 type Row = Prisma.VisitGetPayload<{ include: typeof include }>;
 type Tx = Prisma.TransactionClient;
@@ -34,7 +34,7 @@ export class VisitsService {
       id: v.id, startsAt: v.startsAt, status: v.status, notes: v.notes, roomType: v.roomType, property,
       with: { name: share ? other.name : other.name.split(' ')[0], phone: share ? other.phone : null },
       moveIn: v.moveIn && {
-        roomTypeId: v.moveIn.roomTypeId, date: v.moveIn.date, tenant: !!v.moveIn.confirmedByTenantAt, owner: !!v.moveIn.confirmedByOwnerAt, movedOutAt: v.moveIn.movedOutAt, reviewed: !!v.moveIn.review,
+        roomTypeId: v.moveIn.roomTypeId, date: v.moveIn.date, tenant: !!v.moveIn.confirmedByTenantAt, owner: !!v.moveIn.confirmedByOwnerAt, movedOutAt: v.moveIn.movedOutAt, leavingOn: v.moveIn.opening?.freeOn ?? null, reviewed: !!v.moveIn.review,
       },
     };
   }
@@ -58,7 +58,8 @@ export class VisitsService {
       await tx.$queryRaw`SELECT 1 FROM "User" WHERE id = ${me.id} FOR UPDATE`;
       const room = await tx.roomType.findFirst({ where: { id: roomTypeId, property: { id: propertyId, ...isPublic() } }, include: { property: { include: { owner: person } } } });
       if (!room) throw new NotFoundException('This home isn’t listed right now.');
-      if (!room.availableBeds) throw new ConflictException('That room type is full. Choose another.');
+      const soon = room.availableBeds ? 1 : await tx.opening.count({ where: { roomTypeId, freeOn: { gte: dateOnly(today()) } } });
+      if (!soon) throw new ConflictException('That room type is full. Choose another.');
       const open = await tx.visit.findMany({ where: { tenantId: me.id, status: { in: OPEN }, startsAt: { gt: new Date() } }, select: { propertyId: true } });
       if (open.some((o) => o.propertyId === propertyId)) throw new ConflictException('You already have a visit planned here. See My visits.');
       if (open.length >= MAX_OPEN) throw new ConflictException(`You can have ${MAX_OPEN} open visits at a time. Cancel one to ask for another.`);
@@ -134,6 +135,23 @@ export class VisitsService {
     return this.view(me, v);
   }
 
+  /** Notice: either side says when the tenant will leave, or takes it back. The bed is shown as free from that date. */
+  async leaving(me: SessionUser, id: string, date: string | null) {
+    const v = await this.db.$transaction(async (tx) => {
+      const { moveIn: m } = await this.hold(tx, me, id);
+      if (!m?.confirmedByOwnerAt || !m.confirmedByTenantAt || m.movedOutAt) throw new ConflictException('Notice can be given only while someone lives here.');
+      const { id: moveInId } = await tx.moveIn.findUniqueOrThrow({ where: { visitId: id }, select: { id: true } });
+      if (date) await tx.opening.upsert({ where: { moveInId }, create: { moveInId, roomTypeId: m.roomTypeId, freeOn: dateOnly(date) }, update: { freeOn: dateOnly(date) } });
+      else await tx.opening.deleteMany({ where: { moveInId } });
+      return tx.visit.findUniqueOrThrow({ where: { id }, include });
+    });
+    const byOwner = me.role === 'OWNER';
+    const who = byOwner ? 'owner' : 'tenant';
+    this.mailer.send(byOwner ? v.tenant.email : v.property.owner.email, date ? 'A leaving date was set' : 'A leaving date was taken back',
+      date ? `The ${who} says the stay at ${v.property.name} ends on ${new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(dateOnly(date))}. If that’s wrong, call them.` : `The ${who} took back the leaving date for ${v.property.name}.`, byOwner ? '/visits' : '/owner/visits');
+    return this.view(me, v);
+  }
+
   /** Either side can say the tenant left. The bed is free again straight away, exactly once. */
   async moveOut(me: SessionUser, id: string) {
     const v = await this.db.$transaction(async (tx) => {
@@ -141,6 +159,7 @@ export class VisitsService {
       if (!m?.confirmedByOwnerAt || !m.confirmedByTenantAt) throw new ConflictException('A move-out can be recorded after both sides confirm the move-in.');
       if (m.movedOutAt) throw new ConflictException('This move-out is already recorded.');
       await tx.moveIn.update({ where: { visitId: id }, data: { movedOutAt: new Date() } });
+      await tx.opening.deleteMany({ where: { moveIn: { visitId: id } } });
       // Never above the total, in case the owner already freed the bed by hand.
       await tx.$executeRaw`UPDATE "RoomType" SET "availableBeds" = LEAST("availableBeds" + 1, "totalBeds") WHERE id = ${m.roomTypeId}`;
       return tx.visit.findUniqueOrThrow({ where: { id }, include });
