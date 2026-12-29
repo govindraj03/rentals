@@ -1,0 +1,78 @@
+# RentTent MVP spec
+
+## Goal
+
+Prove two things around Manyata Tech Park, Bengaluru: tenants will book visits through RentTent, and owners will pay for a filled bed.
+
+Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
+
+## Users
+
+| Role | Can do |
+|---|---|
+| Visitor | Search and view approved PGs |
+| Tenant | Everything above, plus save PGs, book visits, confirm move-in, review |
+| Owner | Add PGs, upload licences and photos, set beds and prices, answer visit requests |
+| Admin | Check licences, approve or reject PGs, suspend users, see pilot numbers |
+
+## Main journeys
+
+**Owner:** sign up → add PG → add rooms, beds, prices and charges → upload licence and photos → submit → wait for admin → go live or fix the listed problems.
+
+**Tenant:** search → filter → open a PG → see all-in price and checks → sign up → request a visit → owner confirms → visit → move in → review.
+
+**Admin:** open review queue → check documents → approve, or reject with a reason → recheck when a licence expires.
+
+## Screens
+
+1. Home with search
+2. Search results with filters
+3. PG details
+4. Sign up and log in
+5. Tenant: my visits, saved PGs
+6. Owner: my PGs, add or edit PG, visit requests
+7. Admin: review queue, PG review, users, pilot numbers
+
+## Data
+
+- **User:** name, email, phone, password hash, role (TENANT, OWNER, ADMIN), suspended
+- **Property:** owner, name, description, address, locality, PIN code, gender type (MEN, WOMEN, COLIVING), food (NONE, VEG, BOTH), amenities, house rules, notice period, status, rejection reason
+- **Room type:** property, sharing (1, 2, 3, 4), AC, attached bathroom, monthly rent in paise, deposit in paise, total beds, available beds
+- **Charge:** property, name, amount in paise, compulsory, how often
+- **Photo:** property, file, date taken, taken by (OWNER or RENTTENT)
+- **Licence:** property, type (TRADE, FSSAI, FIRE), number, file, expiry date, check status, checked by, checked at
+- **Visit:** tenant, property, room type, date and time, status, notes
+- **Move-in:** visit, bed type, date, confirmed by tenant, confirmed by owner, success fee in paise, fee paid
+- **Review:** move-in, ratings (cleanliness, food, safety, owner, value), text, status
+- **Audit log:** who, what, which record, when
+
+## Statuses
+
+- **Property:** DRAFT → SUBMITTED → APPROVED or REJECTED. An admin can set SUSPENDED. If the owner changes the address, licence or rent of an approved PG, it returns to SUBMITTED.
+- **Visit:** REQUESTED → CONFIRMED or DECLINED → COMPLETED, NO_SHOW or CANCELLED.
+
+## Rules
+
+- All-in monthly price = rent + all compulsory monthly charges.
+- One-time compulsory charges appear separately, next to the deposit.
+- A tenant can have at most 5 open visit requests.
+- Phone numbers are shared only once a visit is CONFIRMED.
+- A move-in counts only when both tenant and owner confirm it. The available bed count then drops by one.
+- The success fee is recorded in the admin panel and collected outside the app for now.
+- A PG is hidden automatically when its trade licence expires.
+- Photos show the date taken and who took them.
+
+## Search filters
+
+Locality, maximum all-in price, sharing, gender type, food, AC, available now.
+
+## Pilot numbers for admin
+
+Approved PGs, visits requested, confirmed and completed, move-ins, fees due and fees paid.
+
+## Open decisions for the founder
+
+- Success fee amount
+- Exact licence checklist (confirm with the city corporation or a lawyer)
+- Privacy policy and terms (needs a lawyer before public launch)
+- Final brand name: the old code says "Eazypg", the blueprint says "RentTent"
