@@ -1,0 +1,80 @@
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Prisma, type Role } from '@prisma/client';
+import type { Response } from 'express';
+import { Db } from '../common/prisma';
+import { limits } from '../common/limits';
+import { Mailer } from '../mail/mailer';
+import { checkPassword, hashPassword } from './passwords';
+import { hashToken, newToken, Sessions } from './sessions';
+
+const RESET_MINUTES = 30;
+const FAILS_ALLOWED = 10;
+const FAIL_WINDOW = 15 * 60_000;
+
+@Injectable()
+export class AuthService {
+  /** Wrong passwords per email, so guessing from many addresses is slowed down too. */
+  private readonly fails = new Map<string, { count: number; until: number }>();
+
+  constructor(private readonly db: Db, private readonly sessions: Sessions, private readonly mailer: Mailer) {}
+
+  async signUp(res: Response, role: Exclude<Role, 'ADMIN'>, body: { name: string; email: string; phone: string; password: string }) {
+    const { password, ...rest } = body;
+    const passwordHash = await hashPassword(password);
+    try {
+      const user = await this.db.user.create({ data: { ...rest, role, passwordHash }, select: { id: true, name: true, email: true, phone: true, role: true } });
+      await this.sessions.start(res, user.id);
+      return { user };
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        throw new ConflictException('That email already has an account. Log in instead.');
+      }
+      throw e;
+    }
+  }
+
+  async logIn(res: Response, email: string, password: string) {
+    const now = Date.now();
+    const fail = this.fails.get(email);
+    if (limits.on && fail && fail.until > now && fail.count >= FAILS_ALLOWED) {
+      throw new HttpException('Too many wrong passwords. Wait 15 minutes, or reset your password.', 429);
+    }
+    const user = await this.db.user.findUnique({ where: { email } });
+    if (!await checkPassword(user?.passwordHash, password) || !user) {
+      if (this.fails.size > 10_000) for (const [k, v] of this.fails) if (v.until < now) this.fails.delete(k);
+      this.fails.set(email, { count: fail && fail.until > now ? fail.count + 1 : 1, until: now + FAIL_WINDOW });
+      throw new UnauthorizedException('That email and password don’t match.');
+    }
+    this.fails.delete(email);
+    if (user.suspended) throw new ForbiddenException('This account is suspended.');
+    await this.sessions.start(res, user.id);
+    return { user: { id: user.id, name: user.name, email: user.email, phone: user.phone, role: user.role } };
+  }
+
+  /** Always looks the same to the person asking, whether or not the account exists. */
+  async forgot(email: string) {
+    const user = await this.db.user.findUnique({ where: { email }, select: { id: true, suspended: true } });
+    if (!user || user.suspended) return;
+    const token = newToken();
+    await this.db.$transaction([
+      this.db.passwordReset.deleteMany({ where: { userId: user.id } }),
+      this.db.passwordReset.create({ data: { tokenHash: hashToken(token), userId: user.id, expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000) } }),
+    ]);
+    // After # the token stays in the browser: it isn't sent to servers or written to their logs.
+    this.mailer.send(email, 'Reset your RentTent password', `Use this link within ${RESET_MINUTES} minutes. If you didn’t ask for it, ignore this email.`, `/reset-password#${token}`);
+  }
+
+  async reset(token: string, password: string) {
+    const tokenHash = hashToken(token);
+    const passwordHash = await hashPassword(password);
+    await this.db.$transaction(async (tx) => {
+      const found = await tx.passwordReset.findUnique({ where: { tokenHash }, include: { user: { select: { email: true } } } });
+      // Deleting is what claims the link, so two requests at once can't both use it.
+      const { count } = await tx.passwordReset.deleteMany({ where: { tokenHash, expiresAt: { gt: new Date() } } });
+      if (!found || !count) throw new BadRequestException('This link has expired or was already used. Ask for a new one.');
+      await tx.user.update({ where: { id: found.userId }, data: { passwordHash } });
+      await tx.session.deleteMany({ where: { userId: found.userId } });
+      this.fails.delete(found.user.email);
+    });
+  }
+}

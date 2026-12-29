@@ -1,7 +1,7 @@
 import request from 'supertest';
-import { startApp } from './app';
+import { type Ctx, startApp } from './app';
 
-let ctx: Awaited<ReturnType<typeof startApp>>;
+let ctx: Ctx;
 beforeAll(async () => { ctx = await startApp(); });
 afterAll(() => ctx.app.close());
 
