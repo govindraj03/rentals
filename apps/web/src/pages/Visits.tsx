@@ -45,8 +45,10 @@ function Item({ v, owner, reload }: { v: Visit; owner: boolean; reload: () => vo
   const { busy, error, run } = useAction();
   const [sheet, setSheet] = useState<'move' | 'review' | null>(null);
   const [sure, setSure] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const past = new Date(v.startsAt) <= new Date();
   const act = (move: string) => run(async () => { await api('POST', `/visits/${v.id}/${move}`); setSure(false); }).then(reload);
+  const leave = () => run(async () => { await api('PUT', `/visits/${v.id}/move-out`); setLeaving(false); }).then(reload);
   const done = () => { setSheet(null); reload(); };
   const m = v.moveIn;
   const [mine, theirs] = owner ? [m?.owner, m?.tenant] : [m?.tenant, m?.owner];
@@ -55,13 +57,13 @@ function Item({ v, owner, reload }: { v: Visit; owner: boolean; reload: () => vo
   const stale = v.status === 'REQUESTED' && past;
   return (
     <li className="rounded-3xl bg-white p-4 md:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-2"><h3>{dayTime(v.startsAt)}</h3><Tag tone={stale ? 'plain' : tone(v.status)}>{stale ? 'No answer in time' : moved ? 'Moved in' : v.status === 'REQUESTED' && owner ? 'Needs your answer' : VISIT[v.status]}</Tag></div>
+      <div className="flex flex-wrap items-start justify-between gap-2"><h3>{dayTime(v.startsAt)}</h3><Tag tone={stale || m?.movedOutAt ? 'plain' : tone(v.status)}>{stale ? 'No answer in time' : m?.movedOutAt ? 'Moved out' : moved ? 'Moved in' : v.status === 'REQUESTED' && owner ? 'Needs your answer' : VISIT[v.status]}</Tag></div>
       <p className="mt-2"><strong>{owner ? v.property.name : <Link className="underline" to={`/pg/${v.property.id}`}>{v.property.name}</Link>}</strong>{v.property.isDemo && <> <DemoTag /></>}<br />{roomName(v.roomType)}, {v.property.locality}</p>
       <p className="mt-2">{owner ? 'Tenant' : 'Owner'}: {v.with.name}{v.with.phone ? <>, <a className="font-semibold underline" href={`tel:+91${v.with.phone}`}>{v.with.phone}</a></> : v.status === 'REQUESTED' && !past && <span className="text-soft">. {owner ? 'You both see each other’s number once you confirm.' : 'You’ll see their number once they confirm.'}</span>}</p>
       {!owner && v.with.phone && <p className="mt-1">{v.property.address}, {v.property.locality}</p>}
       {v.notes && <p className="mt-2 text-soft">Note: {v.notes}</p>}
       {m && !moved && <Note className="mt-3">{mine ? `You confirmed a move-in on ${day(m.date)}. Waiting for the ${owner ? 'tenant' : 'owner'} to confirm.` : `The ${owner ? 'tenant' : 'owner'} says the move-in was on ${day(m.date)}. Is that right?`}</Note>}
-      {moved && <Note tone="good" className="mt-3">Move-in on {day(m!.date)} confirmed by both sides.</Note>}
+      {moved && <Note tone={m!.movedOutAt ? 'plain' : 'good'} className="mt-3">Move-in on {day(m!.date)} confirmed by both sides.{m!.movedOutAt && ` Moved out on ${day(m!.movedOutAt)}, so the bed is free again.`}</Note>}
       {error && <Note tone="bad" className="mt-3">{error}</Note>}
       <div className="mt-4 flex flex-wrap gap-3 empty:hidden">
         {owner && v.status === 'REQUESTED' && !past && <Button disabled={busy} onClick={() => act('confirm')}>Confirm visit</Button>}
@@ -72,6 +74,9 @@ function Item({ v, owner, reload }: { v: Visit; owner: boolean; reload: () => vo
         {owner && v.status === 'CONFIRMED' && past && <Button disabled={busy} onClick={() => act('complete')}>They visited</Button>}
         {owner && v.status === 'CONFIRMED' && past && !m && <Button disabled={busy} look="line" onClick={() => act('no-show')}>They didn’t turn up</Button>}
         {(v.status === 'COMPLETED' || (v.status === 'CONFIRMED' && past)) && !mine && <Button look={m ? 'main' : 'line'} onClick={() => setSheet('move')}>{m ? 'Check and confirm move-in' : owner ? 'They moved in' : 'I moved in'}</Button>}
+        {moved && !m!.movedOutAt && (leaving
+          ? <><Button look="warn" disabled={busy} onClick={leave}>Yes, free the bed</Button><Button look="line" onClick={() => setLeaving(false)}>Not yet</Button></>
+          : <Button look="line" onClick={() => setLeaving(true)}>{owner ? 'They moved out' : 'I moved out'}</Button>)}
         {moved && !owner && !m!.reviewed && <Button onClick={() => setSheet('review')}>Write a review</Button>}
       </div>
       <Sheet title="Confirm a move-in" open={sheet === 'move'} onClose={() => setSheet(null)}><MoveInForm visit={v} onDone={done} /></Sheet>
@@ -81,7 +86,7 @@ function Item({ v, owner, reload }: { v: Visit; owner: boolean; reload: () => vo
 }
 
 export function Visits({ owner = false }: { owner?: boolean }) {
-  const { data, error, reload } = useGet<Visit[]>('/visits');
+  const { data, error, reload } = useGet<Visit[]>('/visits', true);
   const { state } = useLocation();
   const title = owner ? 'Visit requests' : 'My visits';
   if (error) return <Page title={title}><Failed error={error} retry={reload} /></Page>;
@@ -103,7 +108,7 @@ export function Visits({ owner = false }: { owner?: boolean }) {
 }
 
 export function Saved() {
-  const { data, error, reload } = useGet<{ cards: PgCard[]; hidden: number }>('/saved');
+  const { data, error, reload } = useGet<{ cards: PgCard[]; hidden: number }>('/saved', true);
   if (error) return <Page title="Saved PGs"><Failed error={error} retry={reload} /></Page>;
   if (!data) return <Loading />;
   return (

@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminController } from './admin/admin.controller';
 import { AdminService } from './admin/admin.service';
@@ -8,6 +8,7 @@ import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
 import { Sessions } from './auth/sessions';
 import { limits } from './common/limits';
+import { Live, LiveController } from './common/live';
 import { DbModule } from './common/prisma';
 import { FilesController } from './files/files.controller';
 import { HealthController } from './health.controller';
@@ -28,8 +29,9 @@ import { VisitsService } from './visits/visits.service';
       skipIf: () => !limits.on,
     }),
   ],
-  controllers: [HealthController, AuthController, OwnerController, FilesController, PublicController, VisitsController, AdminController],
+  controllers: [HealthController, LiveController, AuthController, OwnerController, FilesController, PublicController, VisitsController, AdminController],
   providers: [
+    Live, { provide: APP_INTERCEPTOR, useExisting: Live },
     Sessions, AuthService, OwnerService, PublicService, VisitsService, AdminService,
     { provide: APP_GUARD, useClass: ThrottlerGuard }, { provide: APP_GUARD, useClass: AccessGuard },
   ],

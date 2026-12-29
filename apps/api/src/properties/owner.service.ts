@@ -83,7 +83,9 @@ export class OwnerService {
         throw new ConflictException('People have booked visits for a room type you removed. Set its free beds to 0 instead.');
       }
       await tx.roomType.deleteMany({ where: { id: { in: gone } } });
-      for (const { id: roomId, ...data } of rooms) {
+      for (const { id: roomId, seenBeds, ...data } of rooms) {
+        const now = old.rooms.find((r) => r.id === roomId)?.availableBeds;
+        if (now !== undefined && data.availableBeds === seenBeds) data.availableBeds = Math.min(now, data.totalBeds);
         if (roomId) await tx.roomType.update({ where: { id: roomId }, data });
         else await tx.roomType.create({ data: { ...data, propertyId: id } });
       }
@@ -91,6 +93,20 @@ export class OwnerService {
         const was = old.rooms.find((o) => o.id === r.id);
         return !was || (['rentPaise', 'sharing', 'ac', 'attachedBathroom'] as const).some((k) => was[k] !== r[k]);
       });
+    });
+  }
+
+  /** One bed filled (-1) or vacated (+1). Not something an admin approved, so the PG stays live. */
+  changeBeds(ownerId: string, id: string, roomId: string, change: 1 | -1) {
+    return this.db.$transaction(async (tx) => {
+      await lockProperty(tx, id);
+      const old = await this.get(ownerId, id, tx);
+      if (old.status === 'SUSPENDED') throw new ConflictException('This PG is suspended, so it can’t be changed.');
+      const room = old.rooms.find((r) => r.id === roomId);
+      if (!room) throw new NotFoundException('That room type isn’t part of this PG.');
+      const count = await tx.$executeRaw`UPDATE "RoomType" SET "availableBeds" = "availableBeds" + ${change} WHERE id = ${roomId} AND "availableBeds" + ${change} BETWEEN 0 AND "totalBeds"`;
+      if (!count) throw new ConflictException(change < 0 ? 'No free beds are left in that room type.' : 'All beds in that room type are already free.');
+      return this.get(ownerId, id, tx);
     });
   }
 

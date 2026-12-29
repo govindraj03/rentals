@@ -26,5 +26,5 @@ export type Visit = {
   id: string; startsAt: string; status: VisitStatus; notes: string; roomType: { id: string; sharing: number; ac: boolean };
   property: { id: string; name: string; address: string; locality: string; food: Food; isDemo: boolean; rooms: { id: string; sharing: number; ac: boolean; availableBeds: number }[] };
   with: { name: string; phone: string | null };
-  moveIn: { roomTypeId: string; date: string; tenant: boolean; owner: boolean; reviewed: boolean } | null;
+  moveIn: { roomTypeId: string; date: string; tenant: boolean; owner: boolean; movedOutAt: string | null; reviewed: boolean } | null;
 };

@@ -38,7 +38,7 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 
 export function PgPage() {
   const { id } = useParams();
-  const { data: pg, error, reload } = useGet<Pg>(`/properties/${id}`);
+  const { data: pg, error, reload } = useGet<Pg>(`/properties/${id}`, true);
   if (error) return <div className="mx-auto max-w-6xl px-4 py-12">{error.status === 404 ? <Empty title="This PG isn’t listed right now">It may be waiting for a licence check, or the owner may have taken it down.<LinkButton to="/search">Find another PG</LinkButton></Empty> : <Failed error={error} retry={reload} />}</div>;
   if (!pg) return <Loading what="Opening this PG" />;
   return <Detail key={pg.id} pg={pg} reload={reload} />;

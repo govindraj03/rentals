@@ -234,6 +234,8 @@ model MoveIn {
   confirmedByOwnerAt  DateTime?
   successFeePaise     Int?
   feePaid             Boolean   @default(false)
+  /// Set once, when either side says the tenant left. The bed is free again from then.
+  movedOutAt          DateTime?
 
   review Review?
 }

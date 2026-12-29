@@ -167,6 +167,14 @@ test('an owner lists a PG, an admin approves it, a tenant visits, moves in and r
   await tenant.getByRole('link', { name: pgName }).click();
   await expect(tenant.getByText('Quiet, clean and close to the bus stop.')).toBeVisible();
 
+  // The tenant leaves, and the owner's open page shows the bed as free by itself.
+  await tenant.goto('/visits');
+  await tenant.getByRole('button', { name: 'I moved out' }).click();
+  await tenant.getByRole('button', { name: 'Yes, free the bed' }).click();
+  await expect(tenant.getByText('Moved out', { exact: true })).toBeVisible();
+  await good(tenant);
+  await expect(owner.getByText('2 beds free of 4')).toBeVisible();
+
   // Admin records the fee.
   await admin.goto('/admin/move-ins');
   const row = admin.getByRole('listitem').filter({ hasText: pgName });
@@ -234,6 +242,25 @@ test('the sharing choices stay on one line on a wide screen', async ({ page }) =
   const sharing = page.getByRole('group', { name: 'Sharing' });
   const top = async (name: string) => (await sharing.locator('label', { hasText: name }).boundingBox())!.y;
   expect(await top('4')).toBe(await top('Any'));
+});
+
+test('a bed filled or vacated shows on a page someone already has open', async ({ page, browser }, info) => {
+  // Each width uses its own PG, because both run at the same time.
+  const name = info.project.name === 'phone' ? 'Demo: Rain Tree House' : 'Demo: Lakeside Rooms';
+  const pg = await db.property.findFirstOrThrow({ where: { name }, include: { rooms: { orderBy: { rentPaise: 'asc' } } } });
+  const visitor = await browser.newPage();
+  await visitor.goto(`/pg/${pg.id}`);
+  const count = (n: number) => visitor.getByText(new RegExp(`^${n} beds? free of ${pg.rooms[0].totalBeds}\\b`)).first();
+  const free = pg.rooms[0].availableBeds;
+  await expect(count(free)).toBeVisible();
+  await logIn(page, 'owner@demo.test');
+  const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name }) });
+  await card.getByRole('button', { name: /^Bed filled/ }).first().click();
+  await expect(count(free - 1)).toBeVisible({ timeout: 3000 });
+  await card.getByRole('button', { name: /^Bed vacated/ }).first().click();
+  await expect(count(free)).toBeVisible({ timeout: 3000 });
+  await good(page);
+  await visitor.close();
 });
 
 test('people are kept out of pages that aren’t theirs', async ({ page }) => {

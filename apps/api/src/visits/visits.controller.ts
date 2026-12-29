@@ -43,6 +43,9 @@ export class VisitsController {
   @Put(':id/move-in')
   moveIn(@Me() me: SessionUser, @Param('id') id: string, @Body(new Valid(MoveInForm)) body: MoveInInput) { return this.visits.moveIn(me, id, body); }
 
+  @Put(':id/move-out')
+  moveOut(@Me() me: SessionUser, @Param('id') id: string) { return this.visits.moveOut(me, id); }
+
   @Only('TENANT')
   @Put(':id/review')
   review(@Me() me: SessionUser, @Param('id') id: string, @Body(new Valid(ReviewForm)) body: ReviewInput) { return this.visits.review(me, id, body); }

@@ -14,7 +14,7 @@ export function Search() {
   const [open, setOpen] = useState(false);
   // Only our own filters go to the API, so a link with tracking codes on it still works.
   const active = KEYS.flatMap((k) => (params.get(k) ? [[k, params.get(k)!]] : []));
-  const { data, error, loading, reload } = useGet<PgCard[]>(`/properties?${new URLSearchParams(active)}`);
+  const { data, error, loading, reload } = useGet<PgCard[]>(`/properties?${new URLSearchParams(active)}`, true);
   const locality = params.get('locality');
   const title = `PGs ${locality && LOCALITIES.includes(locality) ? `in ${locality}` : 'near Manyata Tech Park'}`;
   useTitle(title);

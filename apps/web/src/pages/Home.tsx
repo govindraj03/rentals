@@ -18,7 +18,7 @@ const HeroPhoto = ({ pg, shape }: { pg: PgCard; shape: string }) => (
 export function Home() {
   useTitle('Find a PG you can trust near Manyata Tech Park');
   const navigate = useNavigate();
-  const { data, error, reload } = useGet<PgCard[]>('/properties?available=1');
+  const { data, error, reload } = useGet<PgCard[]>('/properties?available=1', true);
   const [tall, short] = data ?? [];
   return (
     <>

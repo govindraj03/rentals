@@ -14,7 +14,7 @@ const person = { select: { name: true, phone: true, email: true, suspended: true
 const include = {
   tenant: person, roomType: { select: { id: true, sharing: true, ac: true } },
   property: { select: { id: true, name: true, address: true, locality: true, food: true, isDemo: true, ownerId: true, owner: person, rooms: { select: { id: true, sharing: true, ac: true, availableBeds: true } } } },
-  moveIn: { select: { roomTypeId: true, date: true, confirmedByTenantAt: true, confirmedByOwnerAt: true, review: { select: { id: true } } } },
+  moveIn: { select: { roomTypeId: true, date: true, confirmedByTenantAt: true, confirmedByOwnerAt: true, movedOutAt: true, review: { select: { id: true } } } },
 } satisfies Prisma.VisitInclude;
 type Row = Prisma.VisitGetPayload<{ include: typeof include }>;
 type Tx = Prisma.TransactionClient;
@@ -34,7 +34,7 @@ export class VisitsService {
       id: v.id, startsAt: v.startsAt, status: v.status, notes: v.notes, roomType: v.roomType, property,
       with: { name: share ? other.name : other.name.split(' ')[0], phone: share ? other.phone : null },
       moveIn: v.moveIn && {
-        roomTypeId: v.moveIn.roomTypeId, date: v.moveIn.date, tenant: !!v.moveIn.confirmedByTenantAt, owner: !!v.moveIn.confirmedByOwnerAt, reviewed: !!v.moveIn.review,
+        roomTypeId: v.moveIn.roomTypeId, date: v.moveIn.date, tenant: !!v.moveIn.confirmedByTenantAt, owner: !!v.moveIn.confirmedByOwnerAt, movedOutAt: v.moveIn.movedOutAt, reviewed: !!v.moveIn.review,
       },
     };
   }
@@ -131,6 +131,22 @@ export class VisitsService {
     const done = v.moveIn?.confirmedByOwnerAt && v.moveIn.confirmedByTenantAt;
     const [email, path] = me.role === 'OWNER' ? [v.tenant.email, '/visits'] : [v.property.owner.email, '/owner/visits'];
     this.mailer.send(email, done ? 'Move-in confirmed' : 'Please confirm a move-in', done ? `Both sides confirmed the move-in at ${v.property.name}.` : `Check the room and date for ${v.property.name}, then confirm.`, path);
+    return this.view(me, v);
+  }
+
+  /** Either side can say the tenant left. The bed is free again straight away, exactly once. */
+  async moveOut(me: SessionUser, id: string) {
+    const v = await this.db.$transaction(async (tx) => {
+      const { moveIn: m } = await this.hold(tx, me, id);
+      if (!m?.confirmedByOwnerAt || !m.confirmedByTenantAt) throw new ConflictException('A move-out can be recorded after both sides confirm the move-in.');
+      if (m.movedOutAt) throw new ConflictException('This move-out is already recorded.');
+      await tx.moveIn.update({ where: { visitId: id }, data: { movedOutAt: new Date() } });
+      // Never above the total, in case the owner already freed the bed by hand.
+      await tx.$executeRaw`UPDATE "RoomType" SET "availableBeds" = LEAST("availableBeds" + 1, "totalBeds") WHERE id = ${m.roomTypeId}`;
+      return tx.visit.findUniqueOrThrow({ where: { id }, include });
+    });
+    const byOwner = me.role === 'OWNER';
+    this.mailer.send(byOwner ? v.tenant.email : v.property.owner.email, 'A move-out was recorded', `The ${byOwner ? 'owner' : 'tenant'} says the stay at ${v.property.name} has ended, so the bed is shown as free. If that’s wrong, call them.`, byOwner ? '/visits' : '/owner/visits');
     return this.view(me, v);
   }
 

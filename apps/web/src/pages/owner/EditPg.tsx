@@ -86,20 +86,25 @@ function Basics({ pg, save, act }: StepProps) {
   );
 }
 
-type RoomRow = { key: string; id?: string; sharing: string; ac: boolean; attachedBathroom: boolean; rent: string; deposit: string; total: string; free: string };
+type RoomRow = { key: string; id?: string; sharing: string; ac: boolean; attachedBathroom: boolean; rent: string; deposit: string; total: string; free: string; seen?: number };
 const newRoom = (): RoomRow => ({ key: String(Math.random()), sharing: '2', ac: false, attachedBathroom: true, rent: '', deposit: '', total: '', free: '' });
 const num = (s: string) => (/^\d+$/.test(s.trim()) ? Number(s) : null);
 const money = (s: string) => { const p = toPaise(s); return Number.isNaN(p) ? null : p; };
 
 function Rooms({ pg, save, act }: StepProps) {
-  const [rooms, setRooms] = useState<RoomRow[]>(() => pg.rooms.length ? pg.rooms.map((r) => ({
-    key: r.id, id: r.id, sharing: String(r.sharing), ac: r.ac, attachedBathroom: r.attachedBathroom, rent: String(r.rentPaise / 100), deposit: String(r.depositPaise / 100), total: String(r.totalBeds), free: String(r.availableBeds),
-  })) : [newRoom()]);
+  const rows = (p: OwnerPg): RoomRow[] => p.rooms.length ? p.rooms.map((r) => ({
+    key: r.id, id: r.id, sharing: String(r.sharing), ac: r.ac, attachedBathroom: r.attachedBathroom, rent: String(r.rentPaise / 100), deposit: String(r.depositPaise / 100), total: String(r.totalBeds), free: String(r.availableBeds), seen: r.availableBeds,
+  })) : [newRoom()];
+  const [rooms, setRooms] = useState(() => rows(pg));
   const set = (i: number, change: Partial<RoomRow>) => setRooms(rooms.map((r, j) => (j === i ? { ...r, ...change } : r)));
   return (
     <form className="grid max-w-2xl gap-6" noValidate onSubmit={(e) => {
       e.preventDefault();
-      save(() => api('PUT', `/owner/properties/${pg.id}/rooms`, { rooms: rooms.map((r) => ({ id: r.id, sharing: Number(r.sharing), ac: r.ac, attachedBathroom: r.attachedBathroom, rentPaise: money(r.rent), depositPaise: money(r.deposit), totalBeds: num(r.total), availableBeds: num(r.free) })) }), stays(e));
+      save(async () => {
+        const next = await api<OwnerPg>('PUT', `/owner/properties/${pg.id}/rooms`, { rooms: rooms.map((r) => ({ id: r.id, sharing: Number(r.sharing), ac: r.ac, attachedBathroom: r.attachedBathroom, rentPaise: money(r.rent), depositPaise: money(r.deposit), totalBeds: num(r.total), availableBeds: num(r.free), seenBeds: r.seen })) });
+        setRooms(rows(next));
+        return next;
+      }, stays(e));
     }}>
       <p>Add each kind of room once. Rent and deposit are for one bed.</p>
       {rooms.map((r, i) => {

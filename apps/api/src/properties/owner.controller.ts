@@ -27,7 +27,10 @@ const Rooms = z.strictObject({ rooms: z.array(z.strictObject({
   id: z.string().optional(), sharing: z.number().int().min(1).max(4), ac: z.boolean(), attachedBathroom: z.boolean(),
   rentPaise: paise('the monthly rent per bed', 100_00), depositPaise: paise('the deposit', 0),
   totalBeds: beds.min(1, 'Enter how many beds there are.'), availableBeds: beds.min(0, 'Enter how many beds are free.'),
+  /** The free count when the form was opened, so saving a new rent can't undo a move-in that happened meanwhile. */
+  seenBeds: z.number().int().optional(),
 }).refine((r) => r.availableBeds <= r.totalBeds, { path: ['availableBeds'], message: 'Free beds can’t be more than total beds.' })).max(12, 'Use up to 12 room types.') });
+const BedChange = z.strictObject({ change: z.union([z.literal(1), z.literal(-1)]) });
 const Charges = z.strictObject({ charges: z.array(z.strictObject({
   name: text('what the charge is for', 2, 60), amountPaise: paise('the amount'), compulsory: z.boolean(), frequency: z.enum(['MONTHLY', 'ONE_TIME']),
 })).max(20, 'Use up to 20 charges.') });
@@ -67,6 +70,12 @@ export class OwnerController {
 
   @Put(':id/rooms')
   rooms(@Me() me: SessionUser, @Param('id') id: string, @Body(new Valid(Rooms)) body: z.infer<typeof Rooms>) { return this.owner.saveRooms(me.id, id, body.rooms); }
+
+  @HttpCode(200)
+  @Post(':id/rooms/:roomId/beds')
+  beds(@Me() me: SessionUser, @Param('id') id: string, @Param('roomId') roomId: string, @Body(new Valid(BedChange)) body: z.infer<typeof BedChange>) {
+    return this.owner.changeBeds(me.id, id, roomId, body.change);
+  }
 
   @Put(':id/charges')
   charges(@Me() me: SessionUser, @Param('id') id: string, @Body(new Valid(Charges)) body: z.infer<typeof Charges>) { return this.owner.saveCharges(me.id, id, body.charges); }

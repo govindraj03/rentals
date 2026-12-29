@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { onChange } from './live';
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string, readonly fields: Record<string, string> = {}) { super(message); }
@@ -25,19 +26,27 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
 
 export const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'That didn’t work. Try again.');
 
-/** Loads a page of data. Keeps showing the last answer while a new one loads. */
-export function useGet<T>(path: string | null) {
+/** Loads a page of data. Keeps showing the last answer while a new one loads. With `live`, it updates by itself when something changes. */
+export function useGet<T>(path: string | null, live = false) {
   const [state, setState] = useState<{ path?: string; data?: T; error?: ApiError }>({});
-  const [turn, setTurn] = useState(0);
+  const [turn, setTurn] = useState({ quiet: false });
   useEffect(() => {
     if (path === null) return;
-    let live = true;
+    let current = true;
     api<T>('GET', path).then(
-      (data) => { if (live) setState({ path, data }); },
-      (error) => { if (live) setState((old) => ({ path, error, data: old.path === path ? old.data : undefined })); },
+      (data) => { if (current) setState({ path, data }); },
+      (error: ApiError) => {
+        if (!current) return;
+        setState((old) => {
+          const had = old.path === path && old.data !== undefined;
+          // A background update that fails shouldn't take away what someone is reading, unless it's no longer theirs to see.
+          return turn.quiet && had && error.status !== 401 && error.status !== 404 ? old : { path, error, data: had ? old.data : undefined };
+        });
+      },
     );
-    return () => { live = false; };
+    return () => { current = false; };
   }, [path, turn]);
-  const reload = useCallback(() => setTurn((t) => t + 1), []);
+  const reload = useCallback(() => setTurn({ quiet: false }), []);
+  useEffect(() => (live ? onChange(() => setTurn({ quiet: true })) : undefined), [live]);
   return { data: state.data, error: state.path === path ? state.error : undefined, loading: state.path !== path, reload };
 }

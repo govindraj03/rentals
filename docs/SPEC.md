@@ -42,7 +42,7 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 - **Photo:** property, file, date taken, taken by (OWNER or RENTTENT)
 - **Licence:** property, type (TRADE, FSSAI, FIRE), number, file, expiry date, check status, checked by, checked at
 - **Visit:** tenant, property, room type, date and time, status, notes
-- **Move-in:** visit, bed type, date, confirmed by tenant, confirmed by owner, success fee in paise, fee paid
+- **Move-in:** visit, bed type, date, confirmed by tenant, confirmed by owner, moved out at, success fee in paise, fee paid
 - **Review:** move-in, ratings (cleanliness, food, safety, owner, value), text, status
 - **Audit log:** who, what, which record, when
 
@@ -58,6 +58,9 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 - A tenant can have at most 5 open visit requests.
 - Phone numbers are shared only once a visit is CONFIRMED.
 - A move-in counts only when both tenant and owner confirm it. The available bed count then drops by one.
+- After a move-in, either side can record the move-out, once. The bed is free again straight away and the other side gets an email.
+- Owners can also mark one bed filled or vacated for people who came or left outside RentTent. This does not send the PG back for review.
+- Open pages show bed and visit changes within about a second, without a refresh.
 - The success fee is recorded in the admin panel and collected outside the app for now.
 - A PG is hidden automatically when its trade licence expires.
 - Photos show the date taken and who took them.

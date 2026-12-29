@@ -4,8 +4,9 @@ import { type Ctx, startApp } from './app';
 import { at11, live, type Person } from './helpers';
 
 let ctx: Ctx, owner: Person, tenant: Person, admin: Person;
-beforeAll(async () => { ctx = await startApp(); [owner, admin] = [await ctx.as('OWNER'), await ctx.as('ADMIN')]; });
-beforeEach(async () => { tenant = await ctx.as('TENANT'); });
+beforeAll(async () => { ctx = await startApp(); admin = await ctx.as('ADMIN'); });
+// A new owner each time, because one owner can list 20 PGs at most.
+beforeEach(async () => { [tenant, owner] = [await ctx.as('TENANT'), await ctx.as('OWNER')]; });
 afterAll(() => ctx.app.close());
 
 const roomOf = async (id: string) => (await owner.get(`/api/owner/properties/${id}`)).body.rooms[0];
@@ -111,6 +112,81 @@ test('a move-in can’t push the free beds below zero', async () => {
   expect((await moveIn(owner, visit, id)).status).toBe(409);
   expect((await roomOf(id)).availableBeds).toBe(0);
   expect((await tenant.get('/api/visits')).body[0].moveIn).toMatchObject({ tenant: true, owner: false });
+});
+
+test('a move-out frees the bed at once, exactly once, and only for the two people involved', async () => {
+  const id = await live(owner, admin);
+  const visit = await visited(id);
+  const free = async () => (await request(ctx.http).get(`/api/properties/${id}`)).body.rooms[0].availableBeds;
+  const out = (who: Person) => who.put(`/api/visits/${visit}/move-out`);
+  await moveIn(tenant, visit, id);
+  await out(tenant).expect(409); // The owner hasn't confirmed the move-in yet.
+  await moveIn(owner, visit, id);
+  expect(await free()).toBe(1);
+  await out(await ctx.as('TENANT')).expect(404);
+  await out(await ctx.as('OWNER')).expect(404);
+  const both = await Promise.all([out(tenant), out(owner)]);
+  expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+  expect(await free()).toBe(2);
+  expect(ctx.mailer.outbox[0].subject).toBe('A move-out was recorded');
+  await tenant.put(`/api/visits/${visit}/review`).send(stars).expect(200); // Someone who left can still review.
+});
+
+test('a move-out can’t push the free beds above the total', async () => {
+  const id = await live(owner, admin);
+  const visit = await visited(id);
+  await moveIn(tenant, visit, id); await moveIn(owner, visit, id);
+  await ctx.db.roomType.updateMany({ where: { propertyId: id }, data: { availableBeds: 4 } });
+  await owner.put(`/api/visits/${visit}/move-out`).expect(200);
+  expect((await roomOf(id)).availableBeds).toBe(4);
+});
+
+test('an owner marks beds filled or vacated one at a time, within the total, and the PG stays live', async () => {
+  const id = await live(owner, admin);
+  const room = await roomOf(id);
+  const beds = (who: Person, change: number) => who.post(`/api/owner/properties/${id}/rooms/${room.id}/beds`).send({ change });
+  const shown = async () => (await request(ctx.http).get(`/api/properties/${id}`).expect(200)).body.rooms[0].availableBeds;
+  const taps = await Promise.all([beds(owner, -1), beds(owner, -1), beds(owner, -1)]); // Two are free, so the third is refused.
+  expect(taps.map((r) => r.status).sort()).toEqual([200, 200, 409]);
+  expect(await shown()).toBe(0);
+  for (let i = 0; i < 4; i++) await beds(owner, 1).expect(200);
+  await beds(owner, 1).expect(409);
+  expect(await shown()).toBe(4);
+  await beds(owner, 3).expect(400);
+  await beds(await ctx.as('OWNER'), -1).expect(404);
+  await beds(tenant, -1).expect(403);
+});
+
+test('saving an old form doesn’t undo a bed that was filled meanwhile', async () => {
+  const id = await live(owner, admin);
+  const { id: roomId, sharing, ac, attachedBathroom, rentPaise, depositPaise, totalBeds, availableBeds } = await roomOf(id);
+  const form = { id: roomId, sharing, ac, attachedBathroom, rentPaise, depositPaise, totalBeds, availableBeds, seenBeds: availableBeds };
+  await owner.post(`/api/owner/properties/${id}/rooms/${roomId}/beds`).send({ change: -1 }).expect(200);
+  await owner.put(`/api/owner/properties/${id}/rooms`).send({ rooms: [{ ...form, depositPaise: 500000 }] }).expect(200);
+  expect(await roomOf(id)).toMatchObject({ availableBeds: 1, depositPaise: 500000 });
+  await owner.put(`/api/owner/properties/${id}/rooms`).send({ rooms: [{ ...form, availableBeds: 3 }] }).expect(200);
+  expect((await roomOf(id)).availableBeds).toBe(3);
+});
+
+test('open pages hear about a change, without being told what it was', async () => {
+  const id = await live(owner, admin);
+  const room = await roomOf(id);
+  await ctx.app.listen(0, '127.0.0.1');
+  const stop = new AbortController();
+  const res = await fetch(`${await ctx.app.getUrl()}/api/live`, { signal: stop.signal });
+  expect(res.headers.get('content-type')).toContain('text/event-stream');
+  const reader = res.body!.getReader();
+  await owner.post(`/api/owner/properties/${id}/rooms/${room.id}/beds`).send({ change: -1 }).expect(200);
+  let heard = '';
+  while (!heard.includes('data: 1')) heard += new TextDecoder().decode((await reader.read()).value);
+  expect(heard).toContain('event: change');
+  expect(heard).not.toContain(id);
+  stop.abort();
+  // One visitor can't use up every place.
+  const many = await Promise.all(Array.from({ length: 45 }, () => { const c = new AbortController(); return ctx.app.getUrl().then((u) => fetch(`${u}/api/live`, { signal: c.signal })).then((r) => ({ status: r.status, c })); }));
+  expect(many.some((m) => m.status === 503)).toBe(true);
+  expect(many.filter((m) => m.status === 200).length).toBeGreaterThanOrEqual(39);
+  for (const m of many) m.c.abort();
 });
 
 test('only a confirmed move-in can be reviewed, once, and an admin can hide it', async () => {
