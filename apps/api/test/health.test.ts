@@ -11,4 +11,6 @@ test('the server is up and can reach the database', async () => {
   expect(res.headers['content-security-policy']).toContain("frame-ancestors 'none'");
 });
 
+test('a null character in the address is refused, not a server error', () => request(ctx.http).get('/api/properties/%00').expect(400));
+
 test('an unknown API address is a 404', () => request(ctx.http).get('/api/nope').expect(404));

@@ -18,6 +18,8 @@ export function setup(app: NestExpressApplication) {
       },
     },
   }));
+  // PostgreSQL can't look up text with a null character, so refuse it here instead of failing later.
+  app.use((req: Request, res: Response, next: NextFunction) => { if (/%00/.test(req.url)) res.status(400).json({ message: 'That address isn’t valid.' }); else next(); });
   app.use(cookieParser());
   // Answers can differ by who is signed in, so nothing under /api is cached unless a route says so.
   app.use('/api', (_req: Request, res: Response, next: NextFunction) => { res.set('Cache-Control', 'no-store'); next(); });
@@ -26,10 +28,10 @@ export function setup(app: NestExpressApplication) {
     const dist = resolve(env.WEB_DIST);
     const index = join(dist, 'index.html');
     if (!existsSync(index)) throw new Error('WEB_DIST has no index.html. Build the website first.');
-    app.useStaticAssets(join(dist, 'assets'), { prefix: '/assets/', maxAge: '1y', immutable: true, fallthrough: false });
+    app.useStaticAssets(join(dist, 'assets'), { prefix: '/assets/', maxAge: '1y', immutable: true });
     app.useStaticAssets(dist, { index: false });
     app.use((req: Request, res: Response, next: NextFunction) => {
-      if (req.method !== 'GET' || req.path === '/api' || req.path.startsWith('/api/')) return next();
+      if (req.method !== 'GET' || /^\/(api|assets)(\/|$)/.test(req.path)) return next();
       res.set('Cache-Control', 'no-cache').sendFile(index);
     });
   }

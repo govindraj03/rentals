@@ -1,0 +1,215 @@
+import AxeBuilder from '@axe-core/playwright';
+import { type Browser, expect, type Page, test } from '@playwright/test';
+import { PrismaClient } from '@prisma/client';
+import { resolve } from 'node:path';
+
+const db = new PrismaClient();
+test.afterAll(() => db.$disconnect());
+
+const PASSWORD = 'demo-renttent-only';
+const photo = resolve('e2e/room.jpg');
+const inIndia = (days: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(Date.now() + days * 86_400_000);
+
+/** Every page must fit its width, have no accessibility problems axe can find, and log no errors. */
+async function good(page: Page) {
+  await expect(page.locator('h1')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'page fits the screen').toBe(true);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
+}
+async function person(browser: Browser, viewport: { width: number; height: number } | null) {
+  const page = await (await browser.newContext({ viewport })).newPage();
+  page.on('pageerror', (e) => { throw e; });
+  return page;
+}
+async function logIn(page: Page, email: string) {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+}
+async function signUp(page: Page, path: string, name: string, phone: string) {
+  await page.goto(path);
+  await page.getByLabel('Your name').fill(name);
+  await page.getByLabel('Email').fill(`${name.toLowerCase().replace(/\W/g, '')}@example.test`);
+  await page.getByLabel('Mobile number').fill(phone);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+}
+
+test('an owner lists a PG, an admin approves it, a tenant visits, moves in and reviews', async ({ browser, viewport }, info) => {
+  test.setTimeout(120_000);
+  const tag = `${info.project.name}${Date.now()}`;
+  const pgName = `Jasmine House ${tag}`;
+  const [owner, admin, tenant] = await Promise.all([person(browser, viewport), person(browser, viewport), person(browser, viewport)]);
+
+  // Owner fills in the form.
+  await signUp(owner, '/signup?as=owner', `Owner ${tag}`, '9811111111');
+  await owner.getByRole('link', { name: 'Add a PG' }).click();
+  await owner.getByLabel('Name of your PG').fill(pgName);
+  await owner.getByRole('button', { name: 'Save and continue' }).click();
+  await owner.getByLabel('Address').fill('12 Lake Road');
+  await owner.getByRole('button', { name: 'Save draft' }).click();
+  await expect(owner.getByText('Saved.', { exact: true })).toBeVisible();
+  await owner.reload();
+  await expect(owner.getByLabel('Address')).toHaveValue('12 Lake Road');
+  await owner.getByLabel('Locality').selectOption('Sahakar Nagar');
+  await owner.getByLabel('PIN code').fill('560092');
+  await owner.getByText('Women only').click();
+  await owner.getByText('No food', { exact: true }).click();
+  await owner.getByLabel('Describe your PG').fill('A quiet house near the lake.');
+  await good(owner);
+  await owner.getByRole('button', { name: 'Save and continue' }).click();
+
+  await owner.getByLabel('Rent a month').fill('9,500');
+  await expect(owner.getByText('₹9,500')).toBeVisible();
+  await owner.getByLabel('Deposit').fill('19000');
+  await owner.getByLabel('Total beds').fill('4');
+  await owner.getByLabel('Beds free now').fill('2');
+  await good(owner);
+  await owner.getByRole('button', { name: 'Save and continue' }).click();
+
+  await owner.getByRole('button', { name: 'Add a charge' }).click();
+  await owner.getByLabel('What is it for?').fill('Maintenance');
+  await owner.getByLabel('Amount').fill('800');
+  await expect(owner.getByText('₹10,300')).toBeVisible();
+  await good(owner);
+  await owner.getByRole('button', { name: 'Save and continue' }).click();
+
+  await owner.getByLabel('Photos').setInputFiles([photo, photo, photo]);
+  await owner.getByLabel('Date taken').fill(inIndia(-2));
+  await owner.getByRole('button', { name: 'Add photos' }).click();
+  await expect(owner.getByRole('img', { name: 'Photo 3' })).toBeVisible();
+  await good(owner);
+  await owner.getByRole('button', { name: 'Next: Licences' }).click();
+  await owner.getByRole('button', { name: 'Upload' }).first().click();
+  await owner.getByLabel('Licence number').fill('BBMP-1234');
+  await owner.getByLabel('Expiry date').fill(inIndia(200));
+  await owner.getByLabel('Document').setInputFiles(photo);
+  await owner.getByRole('button', { name: 'Save licence' }).click();
+  await expect(owner.getByText('Not checked yet')).toBeVisible();
+  await good(owner);
+  await owner.getByRole('button', { name: 'Next: Check and send' }).click();
+  await owner.getByRole('button', { name: 'Send for checking' }).click();
+  await expect(owner.getByText('We have your PG')).toBeVisible();
+
+  // Not public yet. The admin checks the licence and approves.
+  await tenant.goto('/search?locality=Sahakar+Nagar');
+  await expect(tenant.getByText(/^\d+ PGs?/)).toBeVisible();
+  await expect(tenant.getByText(pgName)).toHaveCount(0);
+  await logIn(admin, 'admin@demo.test');
+  await admin.getByRole('link', { name: pgName }).click();
+  await good(admin);
+  const [doc] = await Promise.all([admin.waitForEvent('popup'), admin.getByRole('button', { name: 'Open document' }).click()]);
+  await doc.waitForURL(/\/api\/files\/licences\//);
+  await doc.close();
+  const approve = admin.getByRole('button', { name: 'Approve and put live' });
+  await expect(approve).toBeDisabled();
+  for (const box of await admin.getByRole('checkbox').all()) await box.check();
+  await approve.click();
+  await expect(admin.getByText('Live', { exact: true })).toBeVisible();
+
+  // Tenant finds it, signs up on the way, and asks to visit.
+  await tenant.reload();
+  await tenant.getByRole('link', { name: pgName }).click();
+  await expect(tenant.getByText('Trade licence checked')).toBeVisible();
+  await good(tenant);
+  await tenant.getByRole('button', { name: 'Book a free visit' }).click();
+  await tenant.getByRole('link', { name: 'Create an account' }).click();
+  await tenant.waitForURL('/signup');
+  await tenant.getByLabel('Your name').fill('Meera Test');
+  await tenant.getByLabel('Email').fill(`tenant${tag}@example.test`);
+  await tenant.getByLabel('Mobile number').fill('9822222222');
+  await tenant.getByLabel('Password').fill(PASSWORD);
+  await tenant.getByRole('button', { name: 'Create account' }).click();
+  await tenant.waitForURL(/\/pg\//);
+  await tenant.getByRole('button', { name: 'Book a free visit' }).click();
+  await expect(tenant.getByRole('heading', { name: 'Book a free visit' })).toBeVisible();
+  await good(tenant);
+  await tenant.getByRole('button', { name: 'Ask to visit' }).click();
+  await expect(tenant.getByText('Waiting for owner')).toBeVisible();
+  await expect(tenant.getByText('9811111111')).toHaveCount(0);
+
+  // Owner confirms. Only now do they see each other's numbers.
+  await owner.goto('/owner/visits');
+  await expect(owner.getByText('9822222222')).toHaveCount(0);
+  await good(owner);
+  await owner.getByRole('button', { name: 'Confirm visit' }).click();
+  await expect(owner.getByText('9822222222')).toBeVisible();
+  await tenant.reload();
+  await expect(tenant.getByText('9811111111')).toBeVisible();
+  const mails = await (await tenant.request.get('/api/dev/emails')).json() as { to: string; subject: string }[];
+  expect(mails.find((m) => m.to === `tenant${tag}@example.test`)?.subject).toBe('Your visit is confirmed');
+
+  // A day passes. Both confirm the move-in and one bed goes.
+  await db.visit.updateMany({ where: { property: { name: pgName } }, data: { startsAt: new Date(Date.now() - 86_400_000) } });
+  await tenant.reload();
+  await tenant.getByRole('button', { name: 'I moved in' }).click();
+  await tenant.getByRole('button', { name: 'Confirm move-in' }).click();
+  await expect(tenant.getByText('Waiting for the owner to confirm')).toBeVisible();
+  await owner.reload();
+  await owner.getByRole('button', { name: 'Check and confirm move-in' }).click();
+  await owner.getByRole('button', { name: 'Confirm move-in', exact: true }).click();
+  await expect(owner.getByText('confirmed by both sides')).toBeVisible();
+  await owner.goto('/owner');
+  await expect(owner.getByText('1 bed free of 4')).toBeVisible();
+
+  await tenant.reload();
+  await tenant.getByRole('button', { name: 'Write a review' }).click();
+  for (const group of ['Cleanliness', 'Safety', 'Owner', 'Value for money']) await tenant.getByRole('group', { name: group }).getByText('4', { exact: true }).click();
+  await tenant.getByLabel('What is it like to live there?').fill('Quiet, clean and close to the bus stop.');
+  await good(tenant);
+  await tenant.getByRole('button', { name: 'Post review' }).click();
+  await expect(tenant.getByRole('button', { name: 'Write a review' })).toHaveCount(0);
+  await tenant.getByRole('link', { name: pgName }).click();
+  await expect(tenant.getByText('Quiet, clean and close to the bus stop.')).toBeVisible();
+
+  // Admin records the fee.
+  await admin.goto('/admin/move-ins');
+  const row = admin.getByRole('listitem').filter({ hasText: pgName });
+  await row.getByLabel('Success fee').fill('2000');
+  await row.getByRole('button', { name: 'Save fee' }).click();
+  await expect(row.getByText('Saved', { exact: true })).toBeVisible();
+});
+
+test('filters live in the address, so a search can be shared and survives a reload', async ({ page, viewport }) => {
+  await page.goto('/');
+  await good(page);
+  await page.getByLabel('Locality').selectOption('Nagavara');
+  await page.getByLabel('Most you’ll pay a month').selectOption('13000');
+  await page.getByRole('button', { name: 'Find a PG' }).click();
+  await expect(page).toHaveURL('/search?locality=Nagavara&max=13000');
+  await expect(page.getByRole('link', { name: 'Demo: Rain Tree House' })).toBeVisible();
+  await expect(page.getByText('Expired Licence')).toHaveCount(0);
+  const small = viewport!.width < 1024;
+  if (small) await page.getByRole('button', { name: 'More filters' }).click();
+  await page.getByText('Men only', { exact: true }).last().click();
+  if (small) await page.getByRole('button', { name: /^Show/ }).click();
+  await expect(page).toHaveURL(/gender=MEN/);
+  await expect(page.getByRole('heading', { name: 'No PG fits all of that' })).toBeVisible();
+  await good(page);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'No PG fits all of that' })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).first().click();
+  await expect(page.getByText(/^\d+ PGs/)).toBeVisible();
+  await good(page);
+});
+
+test('people are kept out of pages that aren’t theirs', async ({ page }) => {
+  await page.goto('/admin/users');
+  await expect(page).toHaveURL('/login');
+  await logIn(page, 'tenant@demo.test');
+  await expect(page).toHaveURL('/visits');
+  for (const path of ['/admin', '/owner']) { await page.goto(path); await expect(page).toHaveURL('/visits'); }
+});
+
+test('the remaining pages fit and are accessible', async ({ page }) => {
+  for (const path of ['/login', '/signup', '/forgot-password', '/for-owners', '/nope', '/pg/nope']) { await page.goto(path); if (path !== '/pg/nope') await good(page); else await expect(page.getByRole('heading', { name: 'This PG isn’t listed right now' })).toBeVisible(); }
+  await logIn(page, 'admin@demo.test');
+  for (const path of ['/admin', '/admin/numbers', '/admin/move-ins', '/admin/reviews', '/admin/users', '/admin/log']) { await page.goto(path); await expect(page.getByText('Loading…')).toHaveCount(0); await good(page); }
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await logIn(page, 'owner@demo.test');
+  await good(page);
+});

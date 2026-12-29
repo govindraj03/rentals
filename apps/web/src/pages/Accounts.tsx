@@ -100,7 +100,7 @@ export function Emails() {
       <p className="mb-6 text-soft">These stay on this computer. Nothing is sent, and the list clears when the server restarts.</p>
       {!data.length ? <Empty title="No emails yet">Ask for a password reset or a visit and the email shows up here.</Empty> : (
         <ul className="grid gap-4">{data.map((m, i) => (
-          <li key={i} className="rounded-xl border border-line p-5"><p className="text-soft">To {m.to}, {dayTime(m.sentAt)}</p><h3 className="my-1.5">{m.subject}</h3><p className="mb-3">{m.text}</p>
+          <li key={i} className="rounded-3xl bg-white p-5"><p className="text-soft">To {m.to}, {dayTime(m.sentAt)}</p><h3 className="my-1.5">{m.subject}</h3><p className="mb-3">{m.text}</p>
             <LinkButton look="line" to={m.link.replace(/^https?:\/\/[^/]+/, '')}>Open link</LinkButton></li>
         ))}</ul>
       )}

@@ -33,6 +33,7 @@ test('sign-up checks every field and refuses a used email', async () => {
     const res = await post('signup/tenant', { ...person, ...bad }).expect(400);
     expect(Object.keys(res.body.fields)).toEqual(Object.keys(bad));
   }
+  await post('signup/tenant', { ...person, name: 'Bad\u0000name' }).expect(400);
   await post('signup/tenant', person).expect(201);
   await post('signup/owner', { ...person, email: person.email.toUpperCase() }).expect(409);
 });

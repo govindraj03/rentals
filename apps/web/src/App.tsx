@@ -1,20 +1,47 @@
 import { Route, Routes } from 'react-router';
 import { Layout } from './Layout';
-import { SessionProvider } from './lib/session';
+import { For, SessionProvider } from './lib/session';
 import { LinkButton, Page } from './lib/ui';
 import { Emails, ForgotPassword, LogIn, ResetPassword, SignUp } from './pages/Accounts';
+import { Log, MoveIns, Numbers, Queue, Reviews, ReviewPg, Users } from './pages/admin/Admin';
+import { ForOwners, Home } from './pages/Home';
+import { EditPg } from './pages/owner/EditPg';
+import { MyPgs, NewPg } from './pages/owner/MyPgs';
+import { PgPage } from './pages/PgPage';
+import { Search } from './pages/Search';
+import { Saved, Visits } from './pages/Visits';
 
 export function App() {
   return (
     <SessionProvider>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Page title="Find a PG you can trust near Manyata Tech Park"><p>Search is coming in a later step.</p></Page>} />
+          <Route index element={<Home />} />
+          <Route path="search" element={<Search />} />
+          <Route path="pg/:id" element={<PgPage />} />
+          <Route path="for-owners" element={<ForOwners />} />
           <Route path="login" element={<LogIn />} />
           <Route path="signup" element={<SignUp />} />
           <Route path="forgot-password" element={<ForgotPassword />} />
           <Route path="reset-password" element={<ResetPassword />} />
-          <Route path="emails" element={<Emails />} />
+          {import.meta.env.DEV && <Route path="emails" element={<Emails />} />}
+
+          <Route path="visits" element={<For role="TENANT"><Visits /></For>} />
+          <Route path="saved" element={<For role="TENANT"><Saved /></For>} />
+
+          <Route path="owner" element={<For role="OWNER"><MyPgs /></For>} />
+          <Route path="owner/new" element={<For role="OWNER"><NewPg /></For>} />
+          <Route path="owner/pg/:id/:step" element={<For role="OWNER"><EditPg /></For>} />
+          <Route path="owner/visits" element={<For role="OWNER"><Visits owner /></For>} />
+
+          <Route path="admin" element={<For role="ADMIN"><Queue /></For>} />
+          <Route path="admin/pg/:id" element={<For role="ADMIN"><ReviewPg /></For>} />
+          <Route path="admin/users" element={<For role="ADMIN"><Users /></For>} />
+          <Route path="admin/numbers" element={<For role="ADMIN"><Numbers /></For>} />
+          <Route path="admin/move-ins" element={<For role="ADMIN"><MoveIns /></For>} />
+          <Route path="admin/reviews" element={<For role="ADMIN"><Reviews /></For>} />
+          <Route path="admin/log" element={<For role="ADMIN"><Log /></For>} />
+
           <Route path="*" element={<Page title="That page isn’t here"><LinkButton to="/">Go to the home page</LinkButton></Page>} />
         </Route>
       </Routes>

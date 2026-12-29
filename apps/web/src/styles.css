@@ -1,31 +1,32 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/anek-latin/wdth.css';
 
-/* The to-let board: white and stone, rain-tree green for actions and checks,
-   tabebuia yellow for the price only, brick for problems only. */
+/* Warm paper, light type and rooms doing the talking. Green is the name, links and licence checks.
+   Yellow appears once per screen, on the thing you need next. Brick is for problems. No shadows, few lines. */
 @theme {
   --font-sans: 'Anek Latin Variable', system-ui, sans-serif;
-  --color-stone: #f1f3ee;
-  --color-line: #d5dad1;
-  --color-ink: #17261f;
-  --color-soft: #53625a;
-  --color-green: #144d3a;
-  --color-leaf: #e2eee4;
-  --color-yellow: #ffd23f;
+  --color-paper: #f8f1e3;
+  --color-stone: #efe5d0;
+  --color-line: #ddd0b8;
+  --color-ink: #22261f;
+  --color-soft: #5c594c;
+  --color-green: #0b5c3b;
+  --color-leaf: #e2ebd3;
+  --color-yellow: #fdc52c;
   --color-brick: #a3341f;
-  --color-blush: #fae9e4;
+  --color-blush: #f8dfd3;
 }
 
 @layer base {
-  html { scroll-padding-top: 5rem; }
-  body { background: white; color: var(--color-ink); font-size: 17px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
-  h1, h2, h3 { font-weight: 650; line-height: 1.08; letter-spacing: -0.015em; text-wrap: balance; }
-  h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); font-stretch: 88%; }
-  h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-stretch: 90%; }
-  h3 { font-size: 1.25rem; }
+  body { background: var(--color-paper); color: var(--color-ink); font-size: 17px; line-height: 1.42; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-weight: 300; line-height: 1; letter-spacing: -0.03em; text-wrap: balance; }
+  h1 { font-size: clamp(2.5rem, 6vw, 4rem); }
+  h2 { font-size: clamp(1.9rem, 4vw, 2.6rem); }
+  h3 { font-size: 1.45rem; font-weight: 400; letter-spacing: -0.02em; }
+  strong { font-weight: 600; }
   a, button, input, select, textarea, summary { outline-offset: 3px; }
   :focus-visible { outline: 3px solid var(--color-green); }
   button:not(:disabled), summary, label:has(input[type='radio'], input[type='checkbox']) { cursor: pointer; }
-  input[type='radio'], input[type='checkbox'] { accent-color: var(--color-green); width: 1.25rem; height: 1.25rem; flex: none; }
+  input[type='radio'], input[type='checkbox'] { accent-color: var(--color-ink); width: 1.25rem; height: 1.25rem; flex: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

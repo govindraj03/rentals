@@ -8,7 +8,7 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DATABASE_URL: z.string().min(1),
   LINK_SECRET: z.string().min(32, 'must be at least 32 characters'),
-  WEB_ORIGIN: z.url().default('http://localhost:5173'),
+  WEB_ORIGIN: z.url().default('http://localhost:5173').transform((u) => new URL(u).origin),
   PORT: z.coerce.number().default(3000),
   STORAGE_DIR: z.string().default('../../.local/files').transform((p) => resolve(p)),
   TRUST_PROXY: z.coerce.number().default(0),

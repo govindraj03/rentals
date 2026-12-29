@@ -15,12 +15,13 @@
     "generate": "npm run generate -w @renttent/api",
     "migrate": "npm run migrate -w @renttent/api",
     "lint": "eslint .",
-    "typecheck": "npm run typecheck --workspaces",
+    "typecheck": "npm run typecheck --workspaces && tsc -p .",
     "test": "npm run test -w @renttent/web && node scripts/with-db.mjs --test \"npm run -s migrate && npm run -s test -w @renttent/api\"",
     "build": "npm run build --workspaces",
     "e2e": "npm run build && node scripts/with-db.mjs --test \"npm run -s migrate && playwright test\""
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.63.0",
     "@types/node": "^22.20.8",

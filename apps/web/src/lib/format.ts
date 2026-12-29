@@ -1,4 +1,4 @@
-import type { Food, Gender, LicenceType, VisitStatus } from './types';
+import type { Charge, Food, Gender, LicenceType, PgStatus, VisitStatus } from './types';
 
 /** Paise to rupees, with Indian commas: 1130000 is ₹11,300. */
 export const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -7,6 +7,8 @@ const date = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-IN',
 const DAY = date({ day: 'numeric', month: 'short', year: 'numeric' });
 const DAY_TIME = date({ weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 export const day = (iso: string) => DAY.format(new Date(iso));
+/** Leaves out the year when it's this year. */
+export const dayShort = (iso: string) => { const d = day(iso); return d.endsWith(today().slice(0, 4)) ? d.slice(0, -5) : d; };
 export const dayTime = (iso: string) => DAY_TIME.format(new Date(iso));
 
 /** Today in India, plus some days, as YYYY-MM-DD. */
@@ -15,9 +17,22 @@ export const today = (offset = 0) => new Intl.DateTimeFormat('en-CA', { timeZone
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export const SHARING: Record<number, string> = { 1: 'Single room', 2: 'Two sharing', 3: 'Three sharing', 4: 'Four sharing' };
-export const GENDER: Record<Gender, string> = { WOMEN: 'Women', MEN: 'Men', COLIVING: 'Everyone' };
+export const GENDER: Record<Gender, string> = { WOMEN: 'Women only', MEN: 'Men only', COLIVING: 'Co-living' };
 export const FOOD: Record<Food, string> = { NONE: 'No food', VEG: 'Veg food', BOTH: 'Veg and non-veg food' };
 export const LICENCE: Record<LicenceType, string> = { TRADE: 'Trade licence', FSSAI: 'Food licence (FSSAI)', FIRE: 'Fire safety certificate' };
 export const VISIT: Record<VisitStatus, string> = {
   REQUESTED: 'Waiting for owner', CONFIRMED: 'Confirmed', DECLINED: 'Declined', COMPLETED: 'Visited', NO_SHOW: 'Didn’t turn up', CANCELLED: 'Cancelled',
 };
+export const STATUS: Record<PgStatus, string> = { DRAFT: 'Draft', SUBMITTED: 'Being checked', APPROVED: 'Live', REJECTED: 'Needs changes', SUSPENDED: 'Suspended' };
+
+/** Areas within reach of Manyata Tech Park. Keep in step with apps/api/src/properties/rules.ts. */
+export const LOCALITIES = ['Nagavara', 'Thanisandra', 'Hebbal', 'Rachenahalli', 'HBR Layout', 'Hennur', 'Kalyan Nagar', 'Kothanur', 'Jakkur', 'Sahakar Nagar', 'RT Nagar'];
+
+/** What a tenant pays every month: rent plus every compulsory monthly charge. The API works this out too. */
+export const allIn = (rentPaise: number, charges: Pick<Charge, 'amountPaise' | 'compulsory' | 'frequency'>[]) =>
+  charges.reduce((sum, c) => sum + (c.compulsory && c.frequency === 'MONTHLY' ? c.amountPaise : 0), rentPaise);
+/** "9500" or "9,500.50" typed by a person, as whole paise. NaN when it isn't an amount. */
+export const toPaise = (typed: string) => { const s = typed.replace(/[₹,\s]/g, ''); return /^\d+(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : NaN; };
+
+export const roomName = (r: { sharing: number; ac: boolean }) => `${SHARING[r.sharing]}${r.ac ? ', AC' : ''}`;
+export const photoUrl = (file: string, size: 'large' | 'small') => `/api/files/photos/${file}/${size}`;

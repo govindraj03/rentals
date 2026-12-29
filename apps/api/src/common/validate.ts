@@ -5,6 +5,8 @@ import { z } from 'zod';
 export class Valid<T extends z.ZodType> implements PipeTransform<unknown, z.infer<T>> {
   constructor(private readonly schema: T) {}
   transform(value: unknown) {
+    // PostgreSQL can't store this character, so it would otherwise fail later as a server error.
+    if (JSON.stringify(value ?? '').includes('\\u0000')) throw new BadRequestException('That text has a character we can’t save.');
     const result = this.schema.safeParse(value ?? {});
     if (result.success) return result.data;
     const fields: Record<string, string> = {};

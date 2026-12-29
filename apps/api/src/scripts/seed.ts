@@ -13,53 +13,53 @@ type Room = [sharing: number, ac: boolean, bath: boolean, rent: number, deposit:
 type Charge = [name: string, amount: number, compulsory: boolean, frequency: 'MONTHLY' | 'ONE_TIME'];
 type Demo = {
   name: string; locality: string; pin: string; address: string; gender: GenderType; food: Food; status: PropertyStatus;
-  notice: number; amenities: string[]; about: string; rules: string; rooms: Room[]; charges: Charge[]; tradeExpires?: number; reason?: string; owner?: 1;
+  notice: number; amenities: string[]; about: string; rules: string; rooms: Room[]; charges: Charge[]; photos: string[]; tradeExpires?: number; reason?: string; owner?: 1;
 };
 
 const demos: Demo[] = [
-  { name: 'Demo: Rain Tree House', locality: 'Nagavara', pin: '560045', address: 'Demo address 1, Nagavara', gender: 'WOMEN', food: 'VEG', status: 'APPROVED', notice: 30,
+  { name: 'Demo: Rain Tree House', photos: ['plants', 'dining', 'lounge'], locality: 'Nagavara', pin: '560045', address: 'Demo address 1', gender: 'WOMEN', food: 'VEG', status: 'APPROVED', notice: 30,
     amenities: ['Wi-Fi', 'Washing machine', 'Power backup', 'Housekeeping', 'CCTV at entrance'],
     about: 'A quiet four-storey house on a side road. Breakfast and dinner are cooked on the ground floor, and there is a study table in every room.',
     rules: 'Gate closes at 10:30 pm. Visitors are welcome in the common area until 8 pm.',
     rooms: [[2, false, true, 9500, 19000, 12, 3], [3, false, true, 7800, 15600, 9, 2], [1, true, true, 16500, 33000, 3, 1]],
     charges: [['Food', 2500, true, 'MONTHLY'], ['Electricity (fixed)', 400, true, 'MONTHLY'], ['Joining charge', 1000, true, 'ONE_TIME'], ['Laundry service', 600, false, 'MONTHLY']] },
-  { name: 'Demo: Lakeside Rooms', locality: 'Rachenahalli', pin: '560077', address: 'Demo address 2, Rachenahalli', gender: 'COLIVING', food: 'BOTH', status: 'APPROVED', notice: 30,
+  { name: 'Demo: Lakeside Rooms', photos: ['sunny', 'table', 'window'], locality: 'Rachenahalli', pin: '560077', address: 'Demo address 2', gender: 'COLIVING', food: 'BOTH', status: 'APPROVED', notice: 30,
     amenities: ['Wi-Fi', 'Lift', 'Power backup', 'Two-wheeler parking', 'Common kitchen'],
     about: 'Newer building with a lift and a shared terrace. Most people here work in shifts, so the gate stays open all night with a guard.',
     rules: 'No smoking indoors. Keep noise low after 10 pm.',
     rooms: [[2, true, true, 11500, 23000, 16, 5], [1, true, true, 18500, 37000, 6, 0]],
     charges: [['Food', 3000, true, 'MONTHLY'], ['Maintenance', 500, true, 'MONTHLY'], ['Parking', 300, false, 'MONTHLY']] },
-  { name: 'Demo: Thanisandra Stay', locality: 'Thanisandra', pin: '560077', address: 'Demo address 3, Thanisandra Main Road', gender: 'MEN', food: 'BOTH', status: 'APPROVED', notice: 15,
+  { name: 'Demo: Thanisandra Stay', photos: ['lamp', 'chai', 'bunks'], locality: 'Thanisandra', pin: '560077', address: 'Demo address 3', gender: 'MEN', food: 'BOTH', status: 'APPROVED', notice: 15,
     amenities: ['Wi-Fi', 'Washing machine', 'Two-wheeler parking', 'Drinking water'],
     about: 'Simple rooms close to the bus stop. Breakfast starts at 6:30 am for the early shift.',
     rules: 'Visitors until 9 pm. Tell the caretaker if you will miss dinner.',
     rooms: [[3, false, false, 5500, 11000, 18, 7], [4, false, false, 4800, 9600, 16, 4], [2, false, true, 7500, 15000, 8, 1]],
     charges: [['Food', 2200, true, 'MONTHLY'], ['Water', 200, true, 'MONTHLY']] },
-  { name: 'Demo: Hebbal Corner', locality: 'Hebbal', pin: '560024', address: 'Demo address 4, Hebbal', gender: 'WOMEN', food: 'BOTH', status: 'APPROVED', notice: 30, owner: 1,
+  { name: 'Demo: Hebbal Corner', photos: ['linen', 'lounge', 'table'], locality: 'Hebbal', pin: '560024', address: 'Demo address 4', gender: 'WOMEN', food: 'BOTH', status: 'APPROVED', notice: 30, owner: 1,
     amenities: ['Wi-Fi', 'Lift', 'Housekeeping', 'CCTV at entrance', 'Study room'],
     about: 'Bright corner building with large windows. The caretaker lives on site.',
     rules: 'Gate closes at 11 pm. Late entry is fine if you tell the caretaker.',
     rooms: [[2, true, true, 12500, 25000, 10, 2], [1, true, true, 21000, 42000, 4, 2]],
     charges: [['Food', 2800, true, 'MONTHLY'], ['Electricity (fixed)', 700, true, 'MONTHLY'], ['Joining charge', 1500, true, 'ONE_TIME']] },
-  { name: 'Demo: HBR Courtyard', locality: 'HBR Layout', pin: '560043', address: 'Demo address 5, HBR Layout', gender: 'COLIVING', food: 'NONE', status: 'APPROVED', notice: 30, owner: 1,
+  { name: 'Demo: HBR Courtyard', photos: ['verandah', 'window', 'table'], locality: 'HBR Layout', pin: '560043', address: 'Demo address 5', gender: 'COLIVING', food: 'NONE', status: 'APPROVED', notice: 30, owner: 1,
     amenities: ['Wi-Fi', 'Common kitchen', 'Fridge', 'Washing machine', 'Two-wheeler parking'],
     about: 'Rooms around a small courtyard with a shared kitchen. No food service, so you cook or order in.',
     rules: 'Clean the kitchen after you use it.',
     rooms: [[1, false, true, 13500, 27000, 5, 1], [2, false, true, 8800, 17600, 8, 3]],
     charges: [['Maintenance', 800, true, 'MONTHLY']] },
-  { name: 'Demo: Hennur Green', locality: 'Hennur', pin: '560043', address: 'Demo address 6, Hennur', gender: 'MEN', food: 'VEG', status: 'APPROVED', notice: 30, owner: 1,
+  { name: 'Demo: Hennur Green', photos: ['bunks', 'dining', 'corner'], locality: 'Hennur', pin: '560043', address: 'Demo address 6', gender: 'MEN', food: 'VEG', status: 'APPROVED', notice: 30, owner: 1,
     amenities: ['Wi-Fi', 'Power backup', 'Housekeeping', 'Gym corner'],
     about: 'Leafy road, fifteen minutes from the tech park by bike outside rush hour. Every bed has a locker.',
     rules: 'Vegetarian kitchen. No alcohol in the building.',
     rooms: [[2, true, true, 9800, 19600, 14, 0], [3, true, true, 8200, 16400, 12, 0]],
     charges: [['Food', 2400, true, 'MONTHLY'], ['Electricity (fixed)', 600, true, 'MONTHLY']] },
-  { name: 'Demo: Kalyan Terrace', locality: 'Kalyan Nagar', pin: '560043', address: 'Demo address 7, Kalyan Nagar', gender: 'WOMEN', food: 'VEG', status: 'SUBMITTED', notice: 30,
+  { name: 'Demo: Kalyan Terrace', photos: ['window', 'lounge', 'chai'], locality: 'Kalyan Nagar', pin: '560043', address: 'Demo address 7', gender: 'WOMEN', food: 'VEG', status: 'SUBMITTED', notice: 30,
     amenities: ['Wi-Fi', 'Washing machine'], about: 'Submitted and waiting for an admin to check the documents.', rules: 'Gate closes at 10 pm.',
     rooms: [[2, false, true, 9200, 18400, 8, 4]], charges: [['Food', 2500, true, 'MONTHLY']] },
-  { name: 'Demo: Kothanur Homes', locality: 'Kothanur', pin: '560077', address: 'Demo address 8, Kothanur', gender: 'MEN', food: 'NONE', status: 'REJECTED', notice: 30,
+  { name: 'Demo: Kothanur Homes', photos: ['corner', 'bunks', 'table'], locality: 'Kothanur', pin: '560077', address: 'Demo address 8', gender: 'MEN', food: 'NONE', status: 'REJECTED', notice: 30,
     reason: 'The address on the trade licence doesn’t match this PG. Upload the licence for this address.',
     amenities: ['Wi-Fi'], about: 'Rejected, so you can see what the owner is asked to fix.', rules: '', rooms: [[3, false, false, 5200, 10400, 9, 9]], charges: [] },
-  { name: 'Demo: Expired Licence PG', locality: 'Nagavara', pin: '560045', address: 'Demo address 9, Nagavara', gender: 'MEN', food: 'NONE', status: 'APPROVED', notice: 30, tradeExpires: -5,
+  { name: 'Demo: Expired Licence PG', photos: ['bunks', 'corner', 'verandah'], locality: 'Nagavara', pin: '560045', address: 'Demo address 9', gender: 'MEN', food: 'NONE', status: 'APPROVED', notice: 30, tradeExpires: -5,
     amenities: ['Wi-Fi'], about: 'Approved, but hidden from search because its trade licence has expired.', rules: '', rooms: [[2, false, true, 7000, 14000, 6, 3]], charges: [] },
 ];
 
@@ -80,9 +80,7 @@ export async function seed(db: PrismaClient) {
   for (const [i, d] of demos.entries()) {
     const checked = d.status === 'APPROVED';
     const checkedAt = new Date(Date.now() - (i + 2) * 86_400_000);
-    const pictures = await Promise.all([
-      placeholderPhoto('beds', i, Math.min(d.rooms[0][0], 3)), placeholderPhoto(d.food === 'NONE' ? 'desk' : 'dining', i), placeholderPhoto('front', i),
-    ].map(async (p) => savePhoto(await p)));
+    const pictures = await Promise.all(d.photos.map(async (name) => savePhoto(await placeholderPhoto(name))));
     const types: [LicenceType, string][] = [['TRADE', 'Trade licence'], ...(d.food === 'NONE' ? [] : [['FSSAI', 'Food licence (FSSAI)'] as [LicenceType, string]])];
     const licences = await Promise.all(types.map(async ([type, title]) => {
       const number = `DEMO-${type}-${String(i + 1).padStart(3, '0')}`;
