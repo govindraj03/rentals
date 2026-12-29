@@ -46,6 +46,8 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 - **Opening:** room type, the day a taken bed should be free, and the move-in it belongs to if it came from a notice
 - **Review:** move-in, ratings (cleanliness, food, safety, owner, value, facilities, repairs, location, deposit return), text, status
 - **Chat:** the two people, the home it is about, messages, who has read what, who closed it
+- **Roommate:** tenant, on or off, gender, who may see them, city, areas, budget, moving date, food, smoking, hours, a few words, and company, college and hometown if they chose to use them
+- **Match:** the pair, who asked, and yes or no
 - **Report:** what it is about, who sent it, reason, when it was dealt with
 - **Audit log:** who, what, which record, when
 
@@ -70,6 +72,10 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 - Signed-in people can report a home or a review once. Only admins read reports.
 - A tenant and an owner can write to each other once a visit is asked for. Phone numbers and emails are refused until the visit is confirmed. A declined or cancelled visit ends the chat, and either person can close it.
 - An email says that a message is waiting, never what it says. Admins can read a chat's last 20 messages only when one of the two reports it.
+- Roommate matching is for tenants who are 18 or older, and is off until they turn it on. Only people who are on can see each other. They can hide or delete it at any time.
+- People see a first name, areas (never an exact location), budget, habits and reasons. Someone's company, college or hometown is shown only to people who share their own. RentTent doesn't check them, and says so.
+- Two tenants can write to each other only after both say yes. After a no, neither sees the other again.
+- Friends join through an invite link. We don't read anyone's contacts, social media or phone location.
 - Changing a password logs out the person's other devices.
 - Owners can also mark one bed filled or vacated for people who came or left outside RentTent. This does not send the PG back for review.
 - Open pages show bed and visit changes within about a second, without a refresh.

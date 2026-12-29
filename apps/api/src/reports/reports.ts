@@ -6,20 +6,22 @@ import type { SessionUser } from '../auth/sessions';
 import { Limit } from '../common/limits';
 import { Db } from '../common/prisma';
 import { text, Valid } from '../common/validate';
+import { MatchesService } from '../matches/matches.service';
 import { isPublic } from '../properties/rules';
 
-const Form = z.strictObject({ kind: z.enum(['HOME', 'REVIEW', 'CHAT']), targetId: z.string().max(40), reason: text('what is wrong', 10, 500) });
+const Form = z.strictObject({ kind: z.enum(['HOME', 'REVIEW', 'CHAT', 'PERSON']), targetId: z.string().max(40), reason: text('what is wrong', 10, 500) });
 type ReportInput = z.infer<typeof Form>;
 
-/** Anyone signed in can report a home, a review or a chat they are in. An admin reads every report and decides. */
+/** Anyone signed in can report a home, a review, a chat they are in or a person looking for a roommate. An admin reads every report and decides. */
 @Injectable()
 export class ReportsService {
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Db, private readonly matches: MatchesService) {}
 
   /** People can report only what they can see. */
   private async sees(me: SessionUser, { kind, targetId: id }: ReportInput) {
     if (kind === 'HOME') return this.db.property.count({ where: { id, ...isPublic() } });
     if (kind === 'CHAT') return this.db.chatMember.count({ where: { chatId: id, userId: me.id } });
+    if (kind === 'PERSON') return me.role === 'TENANT' && await this.matches.sees(me, id);
     return this.db.review.count({ where: { id, status: 'PUBLISHED', moveIn: { visit: { property: { OR: [isPublic(), { ownerId: me.id }] } } } } });
   }
 
@@ -34,6 +36,7 @@ export class ReportsService {
 
   private async about(r: Report) {
     if (r.kind === 'HOME') return { home: await this.db.property.findUnique({ where: { id: r.targetId }, select: { id: true, name: true, status: true } }) };
+    if (r.kind === 'PERSON') return { person: await this.db.roommate.findUnique({ where: { id: r.targetId }, select: { about: true, user: { select: { name: true, email: true } } } }) };
     if (r.kind === 'CHAT') {
       // The person who reports a chat is told that we will read this much of it. Nothing else shows an admin a private message.
       const messages = await this.db.message.findMany({ where: { chatId: r.targetId, createdAt: { lte: r.createdAt } }, orderBy: { createdAt: 'desc' }, take: 20, select: { id: true, text: true, createdAt: true, sender: { select: { name: true } } } });

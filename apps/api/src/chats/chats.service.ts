@@ -8,7 +8,7 @@ import { Mailer } from '../mail/mailer';
 const TALKING: VisitStatus[] = ['REQUESTED', 'CONFIRMED', 'COMPLETED'];
 const MET: VisitStatus[] = ['CONFIRMED', 'COMPLETED'];
 /** An Indian mobile number however it is spaced, an email address, or a WhatsApp link. */
-const CONTACT = /(?<!\d)(?:\+?91|0)?[\s.-]*[6-9](?:[\s.-]*\d){9}(?!\d)|[^\s@]+@[^\s@]+\.[a-z]{2,}|wa\.me/i;
+export const CONTACT = /(?<!\d)(?:\+?91|0)?[\s.-]*[6-9](?:[\s.-]*\d){9}(?!\d)|[^\s@]+@[^\s@]+\.[a-z]{2,}|wa\.me/i;
 const include = {
   property: { select: { id: true, name: true, ownerId: true } },
   members: { select: { userId: true, user: { select: { name: true, email: true } } } },

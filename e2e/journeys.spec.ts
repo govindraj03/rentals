@@ -337,6 +337,49 @@ test('a tenant saves two homes, compares them, and reports one', async ({ page, 
   await expect(row).toHaveCount(0);
 });
 
+test('two tenants find each other as roommates and both say yes before they can talk', async ({ browser, viewport }, info) => {
+  const tag = `${info.project.name}${Date.now()}`;
+  const [asha, bela] = await Promise.all([person(browser, viewport), person(browser, viewport)]);
+  const look = async (p: Page) => {
+    await p.getByText('Woman', { exact: true }).click();
+    await p.getByLabel('City').selectOption('Kochi');
+    await p.getByLabel('Kakkanad').check();
+    await p.getByLabel('Most you’ll pay a month').fill('9,000');
+    await p.getByText('Veg only').click();
+    await p.getByRole('group', { name: 'Do you smoke?' }).getByText('No', { exact: true }).click();
+    await p.getByText('Early start').click();
+    await p.getByLabel('Use where I work').check();
+    await p.getByLabel('Company', { exact: true }).fill(`Firm ${tag}`);
+    await p.getByLabel(/^I’m 18 or older/).check();
+    await good(p);
+    await p.getByRole('button', { name: 'Start looking' }).click();
+    await expect(p.getByRole('heading', { name: 'People looking in Kochi' })).toBeVisible();
+  };
+  await signUp(asha, '/signup', `Asha ${tag}`, '9844444444');
+  await asha.goto('/roommates');
+  await look(asha);
+  await signUp(bela, '/signup', `Bela ${tag}`, '9855555555');
+  // Bela opens Asha's invite link.
+  await bela.goto(new URL(await asha.getByLabel('Your invite link').inputValue()).pathname + new URL(await asha.getByLabel('Your invite link').inputValue()).search);
+  await look(bela);
+  await expect(bela.getByRole('heading', { name: 'You were invited' })).toBeVisible();
+  await expect(bela.getByText(`Works at Firm ${tag} too`)).toBeVisible();
+  await good(bela);
+  await bela.getByRole('button', { name: 'Ask Asha to talk' }).first().click();
+  // Asha's open page changes by itself.
+  await expect(asha.getByText('Wants to talk')).toBeVisible({ timeout: 5000 });
+  await good(asha);
+  await asha.getByRole('button', { name: 'Yes, let’s talk' }).click();
+  await expect(asha.getByText('You both agreed to talk')).toBeVisible();
+  await asha.getByLabel('Your message').fill('Hello Bela');
+  await asha.getByRole('button', { name: 'Send' }).click();
+  await expect(bela.getByRole('link', { name: 'Messages (1)' })).toBeVisible({ timeout: 5000 });
+  await asha.goto('/roommates');
+  await asha.getByRole('button', { name: 'Delete my details' }).click();
+  await asha.getByRole('button', { name: 'Yes, delete my details' }).click();
+  await expect(asha.getByRole('heading', { name: 'Find a roommate' })).toBeVisible();
+});
+
 test('people are kept out of pages that aren’t theirs', async ({ page }) => {
   await page.goto('/admin/users');
   await expect(page).toHaveURL('/login');

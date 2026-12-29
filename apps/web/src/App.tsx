@@ -11,6 +11,7 @@ import { Conversation, Messages } from './pages/Messages';
 import { Compare } from './pages/Compare';
 import { PgPage } from './pages/PgPage';
 import { Profile } from './pages/Profile';
+import { Roommates } from './pages/Roommates';
 import { Search } from './pages/Search';
 import { Saved, Visits } from './pages/Visits';
 
@@ -34,6 +35,7 @@ export function App() {
           {import.meta.env.DEV && <Route path="emails" element={<Emails />} />}
 
           <Route path="visits" element={<For role="TENANT"><Visits /></For>} />
+          <Route path="roommates" element={<For role="TENANT"><Roommates /></For>} />
           <Route path="saved" element={<For role="TENANT"><Saved /></For>} />
 
           <Route path="owner" element={<For role="OWNER"><MyPgs /></For>} />

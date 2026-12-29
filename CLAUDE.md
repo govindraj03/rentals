@@ -65,4 +65,4 @@ Do not add Redis, microservices, GraphQL or another framework unless the founder
 
 ## Not in this version
 
-Online payments, deposits, maps, chat, social discovery, roommate matching, AI search. Do not build or stub these.
+Online payments, deposits, credits, maps, AI search. Do not build or stub these until the founder says yes. (Chat and roommate matching were added in December 2026 at the founder's request.)

@@ -89,6 +89,17 @@ export async function seed(db: PrismaClient) {
     db.user.create({ data: { name, email, phone, role, passwordHash } });
   const admin = await person('Demo Admin', 'admin@demo.test', '9000000001', 'ADMIN');
   const owners = [await person('Demo Owner', 'owner@demo.test', '9000000002', 'OWNER'), await person('Demo Owner Two', 'owner2@demo.test', '9000000003', 'OWNER')];
+  // Made-up people, so roommate matching has something to show on your own computer.
+  // The joined space keeps "(demo)" with the first name, which is all that others see.
+  const looking = [
+    { name: 'Asha\u00a0(demo)', person: 'WOMAN', areas: ['Hebbal', 'Nagavara'], budgetPaise: 1_200_000, veg: true, smokes: false, hours: 'EARLY', company: 'Demo Tech', college: null, hometown: 'Mysuru', about: 'I like a quiet house and cook on Sundays.' },
+    { name: 'Kiran\u00a0(demo)', person: 'OTHER', areas: ['Nagavara', 'Thanisandra'], budgetPaise: 1_000_000, veg: false, smokes: false, hours: 'LATE', company: 'Demo Tech', college: 'Demo College', hometown: null, about: 'I work UK hours and keep to myself on weekdays.' },
+    { name: 'Rahul\u00a0(demo)', person: 'MAN', areas: ['Whitefield'], budgetPaise: 1_600_000, veg: false, smokes: true, hours: 'MIXED', company: null, college: 'Demo College', hometown: 'Kochi', about: 'Football on weekends.' },
+  ] as const;
+  for (const [i, { name, areas, ...rest }] of looking.entries()) {
+    const { id: userId } = await person(name, `roommate${i + 1}@demo.test`, `900000001${i}`, 'TENANT');
+    await db.roommate.create({ data: { ...rest, areas: [...areas], userId, sameOnly: false, city: 'Bengaluru' } });
+  }
   await person('Demo Tenant', 'tenant@demo.test', '9000000004', 'TENANT');
 
   for (const [i, d] of demos.entries()) {

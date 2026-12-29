@@ -72,6 +72,22 @@ enum ReportKind {
   HOME
   REVIEW
   CHAT
+  PERSON
+}
+enum Person {
+  WOMAN
+  MAN
+  OTHER
+}
+enum Hours {
+  EARLY
+  LATE
+  MIXED
+}
+enum MatchStatus {
+  ASKED
+  YES
+  NO
 }
 enum ReviewStatus {
   PUBLISHED
@@ -98,6 +114,7 @@ model User {
   reports    Report[]
   chats      ChatMember[]
   messages   Message[]
+  roommate   Roommate?
 }
 
 model Session {
@@ -336,6 +353,46 @@ model Message {
   createdAt DateTime @default(now())
 
   @@index([chatId, createdAt])
+}
+
+/// What a tenant chose to share so others can find them. Nobody has one until they make it, and deleting it removes all of it.
+/// A blank company, college or hometown means they didn't agree to use it.
+model Roommate {
+  id          String    @id @default(cuid())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  on          Boolean   @default(true)
+  /// When they said they are 18 or older and agreed to be shown to others.
+  agreedAt    DateTime  @default(now())
+  person      Person
+  /// Show me only to people who chose the same as me above.
+  sameOnly    Boolean
+  city        String
+  areas       String[]
+  budgetPaise Int
+  moveBy      DateTime? @db.Date
+  veg         Boolean
+  smokes      Boolean
+  hours       Hours
+  about       String    @default("")
+  company     String?
+  college     String?
+  hometown    String?
+  updatedAt   DateTime  @updatedAt
+
+  @@index([on, city])
+}
+
+/// One row for each pair, whoever asked. After NO they never see each other again.
+model Match {
+  key       String      @id
+  fromId    String
+  toId      String
+  status    MatchStatus
+  createdAt DateTime    @default(now())
+
+  @@index([fromId])
+  @@index([toId])
 }
 
 model Report {

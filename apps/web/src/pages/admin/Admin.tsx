@@ -185,7 +185,7 @@ export function Reviews() {
 }
 
 type AdminReport = {
-  id: string; kind: 'HOME' | 'REVIEW' | 'CHAT'; messages?: { id: string; text: string; createdAt: string; sender: { name: string } }[]; reason: string; createdAt: string; by: { name: string; role: Role };
+  id: string; kind: 'HOME' | 'REVIEW' | 'CHAT' | 'PERSON'; person?: { about: string; user: { name: string; email: string } } | null; messages?: { id: string; text: string; createdAt: string; sender: { name: string } }[]; reason: string; createdAt: string; by: { name: string; role: Role };
   home?: { id: string; name: string } | null; review?: { id: string; text: string; status: 'PUBLISHED' | 'HIDDEN'; moveIn: { visit: { property: { id: string; name: string } } } } | null;
 };
 function ReportItem({ r, reload }: { r: AdminReport; reload: () => void }) {
@@ -193,10 +193,11 @@ function ReportItem({ r, reload }: { r: AdminReport; reload: () => void }) {
   const home = r.home ?? r.review?.moveIn.visit.property;
   return (
     <li className="rounded-3xl bg-white p-4 md:p-6">
-      <h2 className="text-xl">{{ HOME: 'A home', REVIEW: 'A review', CHAT: 'A conversation' }[r.kind]}{home && <>: <Link className="underline" to={`/admin/home/${home.id}`}>{home.name}</Link></>}</h2>
+      <h2 className="text-xl">{{ HOME: 'A home', REVIEW: 'A review', CHAT: 'A conversation', PERSON: 'A person' }[r.kind]}{home && <>: <Link className="underline" to={`/admin/home/${home.id}`}>{home.name}</Link></>}</h2>
       <p className="text-soft">Reported by {r.by.name} ({r.by.role.toLowerCase()}), {dayTime(r.createdAt)}</p>
       <p className="my-3 max-w-prose whitespace-pre-line">{r.reason}</p>
       {r.review && <Note className="mb-3">The review says: {r.review.text}</Note>}
+      {r.person && <Note className="mb-3"><Link className="font-semibold underline" to={`/admin/users?${new URLSearchParams({ q: r.person.user.email })}`}>{r.person.user.name}</Link>{r.person.about && ` wrote: ${r.person.about}`}</Note>}
       {r.messages && <ul className="mb-3 grid gap-2 rounded-2xl bg-stone px-4 py-3">{r.messages.map((m) => <li key={m.id}><strong>{m.sender.name}</strong>, {dayTime(m.createdAt)}<br />{m.text}</li>)}</ul>}
       {act.error && <Note tone="bad" className="mb-3">{act.error}</Note>}
       <div className="flex flex-wrap gap-3">
@@ -208,7 +209,7 @@ function ReportItem({ r, reload }: { r: AdminReport; reload: () => void }) {
 }
 export function Reports() {
   const { data, error, reload } = useGet<AdminReport[]>('/admin/reports');
-  return <Page title="Reports">{error ? <Failed error={error} retry={reload} /> : !data ? <Loading /> : data.length ? <ul className="grid gap-4">{data.map((r) => <ReportItem key={r.id} r={r} reload={reload} />)}</ul> : <Empty title="No open reports">When someone reports a home or a review, it shows up here.</Empty>}</Page>;
+  return <Page title="Reports">{error ? <Failed error={error} retry={reload} /> : !data ? <Loading /> : data.length ? <ul className="grid gap-4">{data.map((r) => <ReportItem key={r.id} r={r} reload={reload} />)}</ul> : <Empty title="No open reports">When someone reports a home, a review, a conversation or a person, it shows up here.</Empty>}</Page>;
 }
 
 export function Log() {
