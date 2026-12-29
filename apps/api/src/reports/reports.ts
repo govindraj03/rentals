@@ -8,10 +8,10 @@ import { Db } from '../common/prisma';
 import { text, Valid } from '../common/validate';
 import { isPublic } from '../properties/rules';
 
-const Form = z.strictObject({ kind: z.enum(['HOME', 'REVIEW']), targetId: z.string().max(40), reason: text('what is wrong', 10, 500) });
+const Form = z.strictObject({ kind: z.enum(['HOME', 'REVIEW', 'CHAT']), targetId: z.string().max(40), reason: text('what is wrong', 10, 500) });
 type ReportInput = z.infer<typeof Form>;
 
-/** Anyone signed in can report a home or a review. An admin reads every report and decides. */
+/** Anyone signed in can report a home, a review or a chat they are in. An admin reads every report and decides. */
 @Injectable()
 export class ReportsService {
   constructor(private readonly db: Db) {}
@@ -19,6 +19,7 @@ export class ReportsService {
   /** People can report only what they can see. */
   private async sees(me: SessionUser, { kind, targetId: id }: ReportInput) {
     if (kind === 'HOME') return this.db.property.count({ where: { id, ...isPublic() } });
+    if (kind === 'CHAT') return this.db.chatMember.count({ where: { chatId: id, userId: me.id } });
     return this.db.review.count({ where: { id, status: 'PUBLISHED', moveIn: { visit: { property: { OR: [isPublic(), { ownerId: me.id }] } } } } });
   }
 
@@ -33,6 +34,11 @@ export class ReportsService {
 
   private async about(r: Report) {
     if (r.kind === 'HOME') return { home: await this.db.property.findUnique({ where: { id: r.targetId }, select: { id: true, name: true, status: true } }) };
+    if (r.kind === 'CHAT') {
+      // The person who reports a chat is told that we will read this much of it. Nothing else shows an admin a private message.
+      const messages = await this.db.message.findMany({ where: { chatId: r.targetId, createdAt: { lte: r.createdAt } }, orderBy: { createdAt: 'desc' }, take: 20, select: { id: true, text: true, createdAt: true, sender: { select: { name: true } } } });
+      return { messages: messages.reverse() };
+    }
     return { review: await this.db.review.findUnique({ where: { id: r.targetId }, select: { id: true, text: true, status: true, moveIn: { select: { visit: { select: { property: { select: { id: true, name: true } } } } } } } }) };
   }
 

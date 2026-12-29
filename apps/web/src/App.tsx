@@ -7,6 +7,7 @@ import { Log, MoveIns, Numbers, Queue, Reports, Reviews, ReviewPg, Users } from 
 import { ForOwners, Home } from './pages/Home';
 import { EditPg } from './pages/owner/EditPg';
 import { MyPgs, NewPg } from './pages/owner/MyPgs';
+import { Conversation, Messages } from './pages/Messages';
 import { Compare } from './pages/Compare';
 import { PgPage } from './pages/PgPage';
 import { Profile } from './pages/Profile';
@@ -23,6 +24,8 @@ export function App() {
           <Route path="home/:id" element={<PgPage />} />
           <Route path="compare" element={<Compare />} />
           <Route path="profile" element={<For><Profile /></For>} />
+          <Route path="messages" element={<For role={['TENANT', 'OWNER']}><Messages /></For>} />
+          <Route path="messages/:id" element={<For role={['TENANT', 'OWNER']}><Conversation /></For>} />
           <Route path="for-owners" element={<ForOwners />} />
           <Route path="login" element={<LogIn />} />
           <Route path="signup" element={<SignUp />} />

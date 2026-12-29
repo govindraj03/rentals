@@ -37,3 +37,10 @@ export function onChange(listener: () => void) {
   sync();
   return () => { listeners.delete(listener); sync(); };
 }
+
+/** After logging in or out, so messages meant for one person reach the right one. */
+export function reconnect() {
+  source?.close();
+  source = undefined;
+  sync();
+}

@@ -139,6 +139,22 @@ test('an owner lists a home, an admin approves it, a tenant visits, moves in and
   await expect(tenant.getByText('Waiting for owner')).toBeVisible();
   await expect(tenant.getByText('9811111111')).toHaveCount(0);
 
+  // They write to each other, and each message appears by itself.
+  await tenant.getByRole('button', { name: /^Message / }).click();
+  await tenant.getByLabel('Your message').fill('Is there a study table?');
+  await tenant.getByRole('button', { name: 'Send' }).click();
+  await owner.goto('/messages');
+  await expect(owner.getByRole('link', { name: 'Messages (1)' })).toBeVisible();
+  await good(owner);
+  await owner.getByRole('link', { name: 'Meera' }).click();
+  await expect(owner.getByText('Is there a study table?')).toBeVisible();
+  await owner.getByLabel('Your message').fill('Yes, one for each bed.');
+  await owner.getByRole('button', { name: 'Send' }).click();
+  await expect(tenant.getByText('Yes, one for each bed.')).toBeVisible({ timeout: 4000 });
+  await expect(owner.getByRole('link', { name: 'Messages', exact: true })).toBeVisible();
+  await good(tenant);
+  await tenant.goto('/visits');
+
   // Owner confirms. Only now do they see each other's numbers.
   await owner.goto('/owner/visits');
   await expect(owner.getByText('9822222222')).toHaveCount(0);

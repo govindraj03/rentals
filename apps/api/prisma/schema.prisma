@@ -71,6 +71,7 @@ enum Furnishing {
 enum ReportKind {
   HOME
   REVIEW
+  CHAT
 }
 enum ReviewStatus {
   PUBLISHED
@@ -95,6 +96,8 @@ model User {
   audits     AuditLog[]
   checks     Licence[]
   reports    Report[]
+  chats      ChatMember[]
+  messages   Message[]
 }
 
 model Session {
@@ -150,6 +153,7 @@ model Property {
   licences Licence[]
   visits   Visit[]
   savedBy  SavedProperty[]
+  chats    Chat[]
 
   @@index([status, city, locality])
   @@index([ownerId])
@@ -295,6 +299,43 @@ model Review {
   text        String
   status      ReviewStatus @default(PUBLISHED)
   createdAt   DateTime     @default(now())
+}
+
+/// A conversation between two people. `key` names the pair and the reason, so there is only ever one.
+model Chat {
+  id         String    @id @default(cuid())
+  key        String    @unique
+  propertyId String?
+  property   Property? @relation(fields: [propertyId], references: [id])
+  /// The person who closed it. Nobody can write until they open it again.
+  closedById String?
+  lastAt     DateTime  @default(now())
+
+  members  ChatMember[]
+  messages Message[]
+}
+
+model ChatMember {
+  chatId String
+  chat   Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  userId String
+  user   User     @relation(fields: [userId], references: [id])
+  readAt DateTime @default(now())
+
+  @@id([chatId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  chatId    String
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User     @relation(fields: [senderId], references: [id])
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([chatId, createdAt])
 }
 
 model Report {

@@ -1,14 +1,14 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { api } from './lib/api';
+import { api, useGet } from './lib/api';
 import { useSession } from './lib/session';
 import type { Role } from './lib/types';
 import { useShowCurrent } from './lib/ui';
 
 const NAV: Record<Role | 'VISITOR', [to: string, label: string][]> = {
   VISITOR: [['/search', 'Find a home'], ['/for-owners', 'For owners']],
-  TENANT: [['/search', 'Find a home'], ['/visits', 'My visits'], ['/saved', 'Saved'], ['/profile', 'Profile']],
-  OWNER: [['/owner', 'My homes'], ['/owner/visits', 'Visit requests'], ['/profile', 'Profile']],
+  TENANT: [['/search', 'Find a home'], ['/visits', 'My visits'], ['/saved', 'Saved'], ['/messages', 'Messages'], ['/profile', 'Profile']],
+  OWNER: [['/owner', 'My homes'], ['/owner/visits', 'Visit requests'], ['/messages', 'Messages'], ['/profile', 'Profile']],
   ADMIN: [['/admin', 'Review'], ['/admin/reports', 'Reports'], ['/admin/numbers', 'Pilot numbers'], ['/admin/move-ins', 'Move-ins'], ['/admin/reviews', 'Reviews'], ['/admin/users', 'Users'], ['/admin/log', 'Log'], ['/profile', 'Profile']],
 };
 
@@ -25,6 +25,8 @@ export function Layout() {
   const navigate = useNavigate();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   const nav = useShowCurrent<HTMLElement>(pathname + user?.role);
+  const talks = user?.role === 'TENANT' || user?.role === 'OWNER';
+  const { data: news } = useGet<{ count: number }>(talks ? '/chats/unread' : null, talks);
   const logOut = () => api('POST', '/auth/logout').then(() => { navigate('/'); setUser(null); }, () => {});
   return (
     <div className="flex min-h-dvh flex-col">
@@ -34,7 +36,7 @@ export function Layout() {
           <Link to="/" aria-label="RentTent home" className="py-4"><Logo /></Link>
           <nav ref={nav} aria-label="Main" className="order-3 -mx-4 flex w-[calc(100%+2rem)] gap-6 overflow-x-auto px-4 md:order-none md:mx-0 md:w-auto md:px-0">
             {NAV[user?.role ?? 'VISITOR'].map(([to, label]) => (
-              <NavLink key={to} to={to} end className="flex min-h-11 items-center border-b-2 border-transparent whitespace-nowrap aria-[current=page]:border-ink md:min-h-16 md:text-lg">{label}</NavLink>
+              <NavLink key={to} to={to} end className="flex min-h-11 items-center border-b-2 border-transparent whitespace-nowrap aria-[current=page]:border-ink md:min-h-16 md:text-lg">{label}{to === '/messages' && news && news.count > 0 && ` (${news.count})`}</NavLink>
             ))}
           </nav>
           <div className="ml-auto flex min-h-11 items-center gap-4">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { api, useGet } from '../lib/api';
 import { day, dayTime, plural, roomName, today, VISIT } from '../lib/format';
 import { Cards } from '../lib/pg';
@@ -61,6 +61,8 @@ function Item({ v, owner, reload }: { v: Visit; owner: boolean; reload: () => vo
   const [sure, setSure] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const past = new Date(v.startsAt) <= new Date();
+  const navigate = useNavigate();
+  const write = () => run(async () => { const { id } = await api<{ id: string }>('POST', '/chats', { visitId: v.id }); navigate(`/messages/${id}`); });
   const act = (move: string) => run(async () => { await api('POST', `/visits/${v.id}/${move}`); setSure(false); }).then(reload);
   const leave = () => run(async () => { await api('PUT', `/visits/${v.id}/move-out`); setLeaving(false); }).then(reload);
   const done = () => { setSheet(null); reload(); };
@@ -88,6 +90,7 @@ function Item({ v, owner, reload }: { v: Visit; owner: boolean; reload: () => vo
         {owner && v.status === 'CONFIRMED' && past && <Button disabled={busy} onClick={() => act('complete')}>They visited</Button>}
         {owner && v.status === 'CONFIRMED' && past && !m && <Button disabled={busy} look="line" onClick={() => act('no-show')}>They didn’t turn up</Button>}
         {(v.status === 'COMPLETED' || (v.status === 'CONFIRMED' && past)) && !mine && <Button look={m ? 'main' : 'line'} onClick={() => setSheet('move')}>{m ? 'Check and confirm move-in' : owner ? 'They moved in' : 'I moved in'}</Button>}
+        {(open || v.status === 'COMPLETED') && <Button look="line" disabled={busy} onClick={write}>Message {v.with.name.split(' ')[0]}</Button>}
         {moved && !m!.movedOutAt && (leaving
           ? <><Button look="warn" disabled={busy} onClick={leave}>Yes, free the bed</Button><Button look="line" onClick={() => setLeaving(false)}>Not yet</Button></>
           : <><Button look="line" onClick={() => setSheet('leaving')}>{m!.leavingOn ? 'Change leaving date' : owner ? 'They’re leaving soon' : 'I’m leaving soon'}</Button><Button look="line" onClick={() => setLeaving(true)}>{owner ? 'They moved out' : 'I moved out'}</Button></>)}

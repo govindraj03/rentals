@@ -8,6 +8,8 @@ import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
 import { Sessions } from './auth/sessions';
 import { limits } from './common/limits';
+import { ChatsController } from './chats/chats.controller';
+import { ChatsService } from './chats/chats.service';
 import { Live, LiveController } from './common/live';
 import { DbModule } from './common/prisma';
 import { FilesController } from './files/files.controller';
@@ -30,10 +32,10 @@ import { VisitsService } from './visits/visits.service';
       skipIf: () => !limits.on,
     }),
   ],
-  controllers: [HealthController, LiveController, AuthController, OwnerController, FilesController, PublicController, VisitsController, ReportsController, AdminController],
+  controllers: [HealthController, LiveController, AuthController, OwnerController, FilesController, PublicController, VisitsController, ChatsController, ReportsController, AdminController],
   providers: [
     Live, { provide: APP_INTERCEPTOR, useExisting: Live },
-    Sessions, AuthService, OwnerService, PublicService, VisitsService, ReportsService, AdminService,
+    Sessions, AuthService, OwnerService, PublicService, VisitsService, ChatsService, ReportsService, AdminService,
     { provide: APP_GUARD, useClass: ThrottlerGuard }, { provide: APP_GUARD, useClass: AccessGuard },
   ],
 })

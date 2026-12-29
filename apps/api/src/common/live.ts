@@ -1,7 +1,8 @@
 import { type CallHandler, Controller, type ExecutionContext, Injectable, type MessageEvent, type NestInterceptor, type OnModuleDestroy, Req, ServiceUnavailableException, Sse } from '@nestjs/common';
 import type { Request } from 'express';
-import { auditTime, defer, finalize, interval, map, merge, type Observable, Subject, takeUntil, tap } from 'rxjs';
-import { Public } from '../auth/access';
+import { auditTime, defer, filter, finalize, interval, map, merge, type Observable, Subject, takeUntil, tap } from 'rxjs';
+import { Me, Public } from '../auth/access';
+import type { SessionUser } from '../auth/sessions';
 
 const MAX_OPEN = 1000;
 const MAX_EACH = 40; // Many phones can share one address on a mobile network.
@@ -13,19 +14,22 @@ const MAX_EACH = 40; // Many phones can share one address on a mobile network.
  */
 @Injectable()
 export class Live implements NestInterceptor, OnModuleDestroy {
-  private readonly changes = new Subject<void>();
+  private readonly changes = new Subject<string[] | null>();
   private readonly stopped = new Subject<void>();
   private readonly open = new Map<string, number>();
   private total = 0;
+
+  /** Tells only these people, for things nobody else can see. */
+  tell(userIds: string[]) { this.changes.next(userIds); }
 
   /** After any saved change to a home or a visit. Runs once the database has it. */
   intercept(context: ExecutionContext, next: CallHandler) {
     const req = context.switchToHttp().getRequest<Request>();
     const counts = req.method !== 'GET' && /^\/api\/(owner|visits|admin)\//.test(`${req.path}/`);
-    return counts ? next.handle().pipe(tap({ complete: () => this.changes.next() })) : next.handle();
+    return counts ? next.handle().pipe(tap({ complete: () => this.changes.next(null) })) : next.handle();
   }
 
-  listen(visitor: string): Observable<MessageEvent> {
+  listen(visitor: string, userId?: string): Observable<MessageEvent> {
     const count = (by: number) => {
       const now = (this.open.get(visitor) ?? 0) + by;
       if (now) this.open.set(visitor, now); else this.open.delete(visitor);
@@ -35,7 +39,7 @@ export class Live implements NestInterceptor, OnModuleDestroy {
     return defer(() => {
       count(1);
       return merge(
-        this.changes.pipe(auditTime(300), map(() => ({ type: 'change', data: '1' }))),
+        this.changes.pipe(filter((ids) => !ids || (!!userId && ids.includes(userId))), auditTime(300), map(() => ({ type: 'change', data: '1' }))),
         interval(25_000).pipe(map(() => ({ type: 'ping', data: '1' }))), // Hosts close connections that stay silent.
       ).pipe(takeUntil(this.stopped), finalize(() => count(-1)));
     });
@@ -50,5 +54,5 @@ export class LiveController {
   constructor(private readonly live: Live) {}
   @Public()
   @Sse()
-  listen(@Req() req: Request) { return this.live.listen(req.ip ?? ''); }
+  listen(@Req() req: Request, @Me() me?: SessionUser) { return this.live.listen(req.ip ?? '', me?.id); }
 }

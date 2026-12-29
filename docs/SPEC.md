@@ -45,6 +45,7 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 - **Move-in:** visit, bed type, date, confirmed by tenant, confirmed by owner, moved out at, success fee in paise, fee paid
 - **Opening:** room type, the day a taken bed should be free, and the move-in it belongs to if it came from a notice
 - **Review:** move-in, ratings (cleanliness, food, safety, owner, value, facilities, repairs, location, deposit return), text, status
+- **Chat:** the two people, the home it is about, messages, who has read what, who closed it
 - **Report:** what it is about, who sent it, reason, when it was dealt with
 - **Audit log:** who, what, which record, when
 
@@ -67,6 +68,8 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 - A home with no free bed can still be visited if a bed is expected.
 - Rent is for one bed in every kind of place, flats and houses included.
 - Signed-in people can report a home or a review once. Only admins read reports.
+- A tenant and an owner can write to each other once a visit is asked for. Phone numbers and emails are refused until the visit is confirmed. A declined or cancelled visit ends the chat, and either person can close it.
+- An email says that a message is waiting, never what it says. Admins can read a chat's last 20 messages only when one of the two reports it.
 - Changing a password logs out the person's other devices.
 - Owners can also mark one bed filled or vacated for people who came or left outside RentTent. This does not send the PG back for review.
 - Open pages show bed and visit changes within about a second, without a refresh.
