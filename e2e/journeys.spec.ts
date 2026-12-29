@@ -198,6 +198,25 @@ test('filters live in the address, so a search can be shared and survives a relo
   await good(page);
 });
 
+test('a very long name wraps instead of widening the page', async ({ page }) => {
+  const long = 'Srilakshmivenkateshwaranilayamladiespayingguestaccommodation';
+  const { id } = await db.property.findFirstOrThrow({ where: { licences: { some: { number: 'DEMO-TRADE-007' } } } });
+  await db.property.update({ where: { id }, data: { name: long } });
+  await logIn(page, 'admin@demo.test');
+  for (const path of ['/admin', `/admin/pg/${id}`]) {
+    await page.goto(path);
+    await expect(page.getByText(long).first()).toBeVisible();
+    await good(page);
+  }
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await logIn(page, 'owner@demo.test');
+  await expect(page.getByText(long)).toBeVisible();
+  await good(page);
+  await page.goto(`/owner/pg/${id}/basics`);
+  await expect(page.getByRole('heading', { level: 1, name: long })).toBeVisible();
+  await good(page);
+});
+
 test('people are kept out of pages that aren’t theirs', async ({ page }) => {
   await page.goto('/admin/users');
   await expect(page).toHaveURL('/login');
