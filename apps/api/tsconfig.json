@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "module": "commonjs", "target": "ES2022", "strict": true, "strictPropertyInitialization": false,
+    "experimentalDecorators": true, "emitDecoratorMetadata": true, "esModuleInterop": true,
+    "skipLibCheck": true, "outDir": "dist", "sourceMap": true, "types": ["node", "jest", "multer"]
+  },
+  "include": ["src", "test"]
+}

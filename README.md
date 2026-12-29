@@ -1,11 +1,18 @@
+# RentTent
 
-  # Airbnb-style Booking Website
+Find a PG near Manyata Tech Park, Bengaluru, with its trade licence checked and one all-in monthly price, then book a free visit.
 
-  This is a code bundle for Airbnb-style Booking Website. The original project is available at https://www.figma.com/design/TGys7kP1bfblR64YW5ICAa/Airbnb-style-Booking-Website.
+What it should do is in [docs/SPEC.md](docs/SPEC.md). Rules for working on it are in [CLAUDE.md](CLAUDE.md).
 
-  ## Running the code
+## Run it on your computer
 
-  Run `npm i` to install the dependencies.
+You need [Node.js](https://nodejs.org) 22.12 or newer. The database installs and starts by itself.
 
-  Run `npm run dev` to start the development server.
-  
+1. `npm install`
+2. `npm run setup` (once: creates the database)
+3. `npm run dev`
+4. Open http://localhost:5173
+
+## Checks
+
+`npm run lint`, `npm run typecheck`, `npm test`, `npm run build`

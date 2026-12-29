@@ -1,0 +1,38 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import type { NextFunction, Request, Response } from 'express';
+import helmet from 'helmet';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { env, isProduction } from './common/env';
+
+/** Shared by the real server and the tests, so tests run with the same protections. */
+export function setup(app: NestExpressApplication) {
+  app.set('trust proxy', env.TRUST_PROXY);
+  app.setGlobalPrefix('api');
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"], imgSrc: ["'self'", 'data:', 'blob:'], styleSrc: ["'self'", "'unsafe-inline'"],
+        fontSrc: ["'self'", 'data:'], frameAncestors: ["'none'"], upgradeInsecureRequests: isProduction ? [] : null,
+      },
+    },
+  }));
+  app.use(cookieParser());
+  // Answers can differ by who is signed in, so nothing under /api is cached unless a route says so.
+  app.use('/api', (_req: Request, res: Response, next: NextFunction) => { res.set('Cache-Control', 'no-store'); next(); });
+
+  if (env.WEB_DIST) {
+    const dist = resolve(env.WEB_DIST);
+    const index = join(dist, 'index.html');
+    if (!existsSync(index)) throw new Error('WEB_DIST has no index.html. Build the website first.');
+    app.useStaticAssets(join(dist, 'assets'), { prefix: '/assets/', maxAge: '1y', immutable: true, fallthrough: false });
+    app.useStaticAssets(dist, { index: false });
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (req.method !== 'GET' || req.path === '/api' || req.path.startsWith('/api/')) return next();
+      res.set('Cache-Control', 'no-cache').sendFile(index);
+    });
+  }
+  app.enableShutdownHooks();
+  return app;
+}
