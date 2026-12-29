@@ -114,6 +114,7 @@ test('an owner lists a PG, an admin approves it, a tenant visits, moves in and r
   // Tenant finds it, signs up on the way, and asks to visit.
   await tenant.reload();
   await tenant.getByRole('link', { name: pgName }).click();
+  await expect(tenant.getByRole('heading', { level: 1, name: pgName })).toBeVisible();
   await expect(tenant.getByText('Trade licence checked')).toBeVisible();
   await good(tenant);
   await tenant.getByRole('button', { name: 'Book a free visit' }).click();
