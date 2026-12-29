@@ -3,12 +3,22 @@ import cookieParser from 'cookie-parser';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { existsSync } from 'node:fs';
+import { isIP } from 'node:net';
 import { join, resolve } from 'node:path';
 import { env, isProduction } from './common/env';
 
 /** Shared by the real server and the tests, so tests run with the same protections. */
 export function setup(app: NestExpressApplication) {
   app.set('trust proxy', env.TRUST_PROXY);
+  // Sign-in and sign-up limits count tries per visitor, so they need the visitor's address and not the host's proxy.
+  const header = env.CLIENT_IP_HEADER;
+  if (header) {
+    app.use((req: Request, _res: Response, next: NextFunction) => {
+      const ip = req.get(header);
+      if (ip && isIP(ip)) Object.defineProperty(req, 'ip', { value: ip });
+      next();
+    });
+  }
   app.setGlobalPrefix('api');
   app.use(helmet({
     contentSecurityPolicy: {

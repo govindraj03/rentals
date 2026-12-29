@@ -20,8 +20,18 @@ To make your own admin, stop the site with Ctrl+C and run `npm run create-admin`
 
 `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run e2e` for the full journeys in a browser (run `npx playwright install chromium` once first).
 
-## Hosting
+## Going live on Render
 
-Build with `npm run build`, run `npm run migrate`, then `npm start -w @renttent/api` with `NODE_ENV=production`, `WEB_DIST=../web/dist` and the settings in `apps/api/.env.example`. One server runs the site and the API. `STORAGE_DIR` must be on a disk that survives restarts and is backed up.
+`render.yaml` describes the website, the database and the disk for photos and licences. Render charges for these, about $14 a month at the time of writing.
+
+1. In [Resend](https://resend.com), add your domain, then copy the DNS records it shows to where you bought the domain. Leave click and open tracking off, so password reset links stay private. Create an API key that can only send.
+2. In [Render](https://dashboard.render.com), choose **New > Blueprint** and pick this repository.
+3. Fill in `RESEND_API_KEY`, and `EMAIL_FROM` as `RentTent <hello@your-domain>`. To add emails later, leave both empty.
+4. When the site is up, open the service's **Shell** and run `npm run create-admin -w @renttent/api`.
+5. After adding your own domain in Render, set `WEB_ORIGIN` to it, for example `https://www.your-domain`.
+
+Render makes daily copies of the disk and keeps recovery points for the database. Try restoring one before you rely on it.
+
+On another host, run `npm ci && npm run build`, then `npm run migrate`, then `npm start -w @renttent/api` with `NODE_ENV=production`, `WEB_DIST=../web/dist` and the settings in `apps/api/.env.example`. `STORAGE_DIR` must be on a disk that survives restarts.
 
 Demo photos in `apps/api/demo-photos` are from Unsplash.

@@ -1,0 +1,44 @@
+# Everything Render needs to run RentTent. See "Going live on Render" in README.md.
+services:
+  - type: web
+    name: renttent
+    runtime: node
+    region: singapore # The closest region to Bengaluru
+    plan: 0.5c-512mb # Also called "starter"
+    buildCommand: npm ci && npm run build
+    preDeployCommand: npm run migrate
+    startCommand: npm start -w @renttent/api
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    disk:
+      name: files # Photos and private licence documents
+      mountPath: /var/data
+      sizeGB: 1 # Can be made bigger later, never smaller
+    envVars:
+      # Render sets NODE_ENV=production by itself when the site runs. Setting it here would break the build.
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: renttent-db
+          property: connectionString
+      - key: LINK_SECRET
+        generateValue: true
+      - key: STORAGE_DIR
+        value: /var/data/files
+      - key: WEB_DIST
+        value: ../web/dist
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      # Render asks you for these two. They are never stored in this file.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+databases:
+  - name: renttent-db
+    region: singapore
+    plan: 0.1c-256mb # Also called "basic-256mb"
+    postgresMajorVersion: "17"
+    diskSizeGB: 1
+    ipAllowList: [] # Only the website can reach the database

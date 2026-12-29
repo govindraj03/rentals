@@ -64,6 +64,7 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 - An open visit request is one that is waiting or confirmed and still in the future. Visits are between 8 am and 8 pm, up to 30 days ahead.
 - Suspending a PG or a person cancels their upcoming visits.
 - Reviews appear straight away. An admin can hide one.
+- Emails go out through Resend on a live site. On your own computer they are only shown at /emails.
 - Pilot numbers count demo PGs separately. Demo data can only be added to a database on your own computer.
 
 ## Search filters
@@ -79,5 +80,4 @@ Approved PGs, visits requested, confirmed and completed, move-ins, fees due and 
 - Success fee amount
 - Exact licence checklist (confirm with the city corporation or a lawyer). For now: name, address, number and expiry match, and the document is readable
 - Privacy policy and terms (needs a lawyer before public launch)
-- Which email service to use. Until then emails are only shown locally, so visits and password resets send nothing on a live site
 - Final brand name: the old code says "Eazypg", the blueprint says "RentTent"
