@@ -217,6 +217,25 @@ test('a very long name wraps instead of widening the page', async ({ page }) => 
   await good(page);
 });
 
+test('a PG with an expired trade licence is never called live', async ({ page }) => {
+  const { id } = await db.property.findFirstOrThrow({ where: { name: 'Demo: Expired Licence PG' } });
+  await logIn(page, 'owner@demo.test');
+  await expect(page.getByRole('heading', { level: 1, name: 'My PGs' })).toBeVisible();
+  await page.goto(`/owner/pg/${id}/rooms`);
+  await expect(page.getByText('Hidden', { exact: true })).toBeVisible();
+  await expect(page.getByText('Live', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('status').getByText('Saved.', { exact: true })).toBeVisible();
+});
+
+test('the sharing choices stay on one line on a wide screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/search');
+  const sharing = page.getByRole('group', { name: 'Sharing' });
+  const top = async (name: string) => (await sharing.locator('label', { hasText: name }).boundingBox())!.y;
+  expect(await top('4')).toBe(await top('Any'));
+});
+
 test('people are kept out of pages that aren’t theirs', async ({ page }) => {
   await page.goto('/admin/users');
   await expect(page).toHaveURL('/login');

@@ -24,22 +24,23 @@ export function EditPg() {
   if (error) return <Page title="Edit PG"><Failed error={error} retry={reload} /></Page>;
   const pg = fresh?.id === id ? fresh : data;
   if (!pg) return <Loading what="Opening your PG" />;
+  const expired = pg.status === 'APPROVED' && tradeExpired(pg);
 
   const save: StepProps['save'] = (work, stay) => {
     const wasLive = pg.status === 'APPROVED';
     void act.run(async () => {
       const next = await work();
       setFresh(next);
-      setNote(wasLive && next.status === 'SUBMITTED' ? 'Saved. This PG is hidden until we check the change.' : wasLive ? 'Saved. The change is live.' : 'Saved.');
+      setNote(wasLive && next.status === 'SUBMITTED' ? 'Saved. This PG is hidden until we check the change.' : wasLive && !tradeExpired(next) ? 'Saved. The change is live.' : 'Saved.');
       if (!stay && !wasLive) navigate(`/owner/pg/${id}/${ORDER[ORDER.indexOf(step) + 1]}`);
     });
   };
   const Body = { basics: Basics, rooms: Rooms, charges: Charges, photos: Photos, licences: Licences, submit: Submit }[step];
   return (
-    <Page title={pg.name} action={<Tag tone={statusTone(pg.status)}>{STATUS[pg.status]}</Tag>}>
+    <Page title={pg.name} action={<Tag tone={expired ? 'bad' : statusTone(pg.status)}>{expired ? 'Hidden' : STATUS[pg.status]}</Tag>}>
       {pg.status === 'REJECTED' && <Note tone="bad" className="mb-5"><strong>What to fix:</strong> {pg.rejectionReason}</Note>}
       {pg.status === 'SUSPENDED' && <Note tone="bad" className="mb-5">This PG is suspended and can’t be changed. {pg.rejectionReason}</Note>}
-      {pg.status === 'APPROVED' && <Note className="mb-5">{tradeExpired(pg) ? 'This PG is hidden because its trade licence has expired.' : 'This PG is live. Changing the name, address, food, licence or price hides it until we check it again. Free beds, photos and the description update straight away.'}</Note>}
+      {pg.status === 'APPROVED' && <Note className="mb-5">{expired ? 'This PG is hidden because its trade licence has expired.' : 'This PG is live. Changing the name, address, food, licence or price hides it until we check it again. Free beds, photos and the description update straight away.'}</Note>}
       <nav ref={tabs} aria-label="Steps" className="-mx-4 mb-7 overflow-x-auto border-b border-line px-4"><ol className="flex w-max gap-1">{ORDER.map((s, i) => (
         <li key={s}><Link to={`/owner/pg/${id}/${s}`} onClick={() => setNote(undefined)} aria-current={s === step ? 'step' : undefined} className="flex min-h-12 items-center border-b-4 border-transparent px-3 font-medium whitespace-nowrap aria-[current=step]:border-green aria-[current=step]:font-bold">{i + 1}. {STEPS[s]}</Link></li>
       ))}</ol></nav>

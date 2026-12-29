@@ -47,7 +47,7 @@ export function Search() {
       <form aria-label="Place and price" className="grid grid-cols-2 items-end gap-x-5 gap-y-4 rounded-[28px] bg-yellow p-5 md:gap-x-8 md:rounded-[40px] md:px-10 md:py-7 max-lg:md:grid-cols-[1fr_1fr_auto]" onSubmit={(e) => e.preventDefault()}>
         {place}<Button className="max-md:col-span-2 lg:hidden" onClick={() => setOpen(true)}>More filters{extra > 0 && ` (${extra} on)`}</Button>
       </form>
-      <div className="lg:mt-8 lg:grid lg:grid-cols-[16rem_1fr] lg:gap-12">
+      <div className="lg:mt-8 lg:grid lg:grid-cols-[17rem_1fr] lg:gap-12">
         <form aria-label="More filters" className="hidden lg:block" onSubmit={(e) => e.preventDefault()}>{more('d')}</form>
         <section className="mt-6 lg:mt-0"><h2 className="sr-only">Results</h2>
           <div className="mb-4 flex min-h-11 items-center justify-between gap-4"><p role="status">{loading ? 'Finding PGs…' : error ? '' : `${count}${data?.length ? ', free beds first, then lowest price' : ''}`}</p>{active.length > 0 && <TextButton onClick={clear}>Clear filters</TextButton>}</div>
