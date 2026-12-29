@@ -45,7 +45,7 @@ export function PgPage() {
 }
 
 function Detail({ pg, reload }: { pg: Pg; reload: () => void }) {
-  useTitle(`${pg.name}, ${pg.locality}`);
+  useTitle(`${pg.name}, ${pg.locality}, ${pg.city}`);
   const { user } = useSession();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -75,7 +75,7 @@ function Detail({ pg, reload }: { pg: Pg; reload: () => void }) {
         <div>
           {pg.isDemo && <Note className="mb-4"><DemoTag /> <span className="ml-1">This PG is made up, so you can try the site. The pictures are placeholders.</span></Note>}
           <h1>{pg.name}</h1>
-          <p className="mt-2 text-lg">{pg.address}, {pg.locality}, Bengaluru {pg.pinCode}</p>
+          <p className="mt-2 text-lg">{pg.address}, {pg.locality}, {pg.city} {pg.pinCode}</p>
           <p className="mt-1 text-lg">{GENDER[pg.genderType]}. {FOOD[pg.food]}. {plural(pg.noticeDays, 'day')} notice.</p>
           <ul className="mt-5 mb-8 grid gap-2.5 rounded-3xl bg-leaf p-4 md:p-5">
             {pg.licences.map((l) => (

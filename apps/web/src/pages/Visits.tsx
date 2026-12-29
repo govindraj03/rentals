@@ -58,9 +58,9 @@ function Item({ v, owner, reload }: { v: Visit; owner: boolean; reload: () => vo
   return (
     <li className="rounded-3xl bg-white p-4 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2"><h3>{dayTime(v.startsAt)}</h3><Tag tone={stale || m?.movedOutAt ? 'plain' : tone(v.status)}>{stale ? 'No answer in time' : m?.movedOutAt ? 'Moved out' : moved ? 'Moved in' : v.status === 'REQUESTED' && owner ? 'Needs your answer' : VISIT[v.status]}</Tag></div>
-      <p className="mt-2"><strong>{owner ? v.property.name : <Link className="underline" to={`/pg/${v.property.id}`}>{v.property.name}</Link>}</strong>{v.property.isDemo && <> <DemoTag /></>}<br />{roomName(v.roomType)}, {v.property.locality}</p>
+      <p className="mt-2"><strong>{owner ? v.property.name : <Link className="underline" to={`/pg/${v.property.id}`}>{v.property.name}</Link>}</strong>{v.property.isDemo && <> <DemoTag /></>}<br />{roomName(v.roomType)}, {v.property.locality}, {v.property.city}</p>
       <p className="mt-2">{owner ? 'Tenant' : 'Owner'}: {v.with.name}{v.with.phone ? <>, <a className="font-semibold underline" href={`tel:+91${v.with.phone}`}>{v.with.phone}</a></> : v.status === 'REQUESTED' && !past && <span className="text-soft">. {owner ? 'You both see each other’s number once you confirm.' : 'You’ll see their number once they confirm.'}</span>}</p>
-      {!owner && v.with.phone && <p className="mt-1">{v.property.address}, {v.property.locality}</p>}
+      {!owner && v.with.phone && <p className="mt-1">{v.property.address}, {v.property.locality}, {v.property.city}</p>}
       {v.notes && <p className="mt-2 text-soft">Note: {v.notes}</p>}
       {m && !moved && <Note className="mt-3">{mine ? `You confirmed a move-in on ${day(m.date)}. Waiting for the ${owner ? 'tenant' : 'owner'} to confirm.` : `The ${owner ? 'tenant' : 'owner'} says the move-in was on ${day(m.date)}. Is that right?`}</Note>}
       {moved && <Note tone={m!.movedOutAt ? 'plain' : 'good'} className="mt-3">Move-in on {day(m!.date)} confirmed by both sides.{m!.movedOutAt && ` Moved out on ${day(m!.movedOutAt)}, so the bed is free again.`}</Note>}

@@ -11,11 +11,11 @@ export type Charge = { name: string; amountPaise: number; compulsory: boolean; f
 export type Photo = { id: string; file: string; takenOn: string; takenBy: 'OWNER' | 'RENTTENT' };
 
 export type PgCard = {
-  id: string; name: string; locality: string; genderType: Gender; food: Food; isDemo: boolean; photo?: Photo; room: Room; tradeCheckedAt?: string; otherRooms: number;
+  id: string; name: string; city: string; locality: string; genderType: Gender; food: Food; isDemo: boolean; photo?: Photo; room: Room; tradeCheckedAt?: string; otherRooms: number;
 };
 export type Review = { id: string; cleanliness: number; food: number | null; safety: number; owner: number; value: number; text: string; createdAt: string; movedInOn: string; by: string };
 export type Pg = {
-  id: string; name: string; description: string; address: string; locality: string; pinCode: string; genderType: Gender; food: Food; amenities: string[]; houseRules: string;
+  id: string; name: string; description: string; address: string; city: string; locality: string; pinCode: string; genderType: Gender; food: Food; amenities: string[]; houseRules: string;
   noticeDays: number; isDemo: boolean; rooms: Room[]; charges: Charge[]; photos: Photo[]; licences: { type: LicenceType; checkedAt: string; expiresOn: string }[]; reviews: Review[]; saved: boolean;
 };
 export type OwnerPg = Omit<Pg, 'genderType' | 'food' | 'licences' | 'reviews' | 'saved'> & {
@@ -24,7 +24,7 @@ export type OwnerPg = Omit<Pg, 'genderType' | 'food' | 'licences' | 'reviews' | 
 };
 export type Visit = {
   id: string; startsAt: string; status: VisitStatus; notes: string; roomType: { id: string; sharing: number; ac: boolean };
-  property: { id: string; name: string; address: string; locality: string; food: Food; isDemo: boolean; rooms: { id: string; sharing: number; ac: boolean; availableBeds: number }[] };
+  property: { id: string; name: string; address: string; city: string; locality: string; food: Food; isDemo: boolean; rooms: { id: string; sharing: number; ac: boolean; availableBeds: number }[] };
   with: { name: string; phone: string | null };
   moveIn: { roomTypeId: string; date: string; tenant: boolean; owner: boolean; movedOutAt: string | null; reviewed: boolean } | null;
 };

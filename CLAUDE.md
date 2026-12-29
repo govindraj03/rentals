@@ -1,6 +1,6 @@
 # RentTent
 
-RentTent helps people in Bengaluru find a PG (paying guest room) they can trust. Tenants see licence-checked PGs with real photos and one all-in monthly price, then book a free visit. Owners pay only when a bed is filled.
+RentTent helps people across India find a PG (paying guest room) they can trust. Tenants see licence-checked PGs with real photos and one all-in monthly price, then book a free visit. Owners pay only when a bed is filled.
 
 Full product spec: `docs/SPEC.md`. Read it before planning any feature. If a request conflicts with the spec, stop and ask.
 

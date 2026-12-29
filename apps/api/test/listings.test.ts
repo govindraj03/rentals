@@ -244,3 +244,18 @@ test('tenants save only live PGs, and see only their own list', async () => {
   await tenant.delete(`/api/saved/${id}`).expect(200);
   expect((await tenant.get(`/api/properties/${id}`)).body.saved).toBe(false);
 });
+
+test('the locality and PIN code must belong to the city, and search keeps cities apart', async () => {
+  const owner = await ctx.as('OWNER'), admin = await ctx.as('ADMIN');
+  const id = await draft(owner);
+  const save = (extra: object) => owner.put(`/api/owner/properties/${id}/details`).send({ ...details, ...extra });
+  expect((await save({ city: 'Hyderabad' }).expect(400)).body.fields).toEqual({ locality: 'Choose a locality in Hyderabad.', pinCode: 'PIN codes in Hyderabad start with 50.' });
+  await save({ city: 'Atlantis' }).expect(400);
+  await save({ city: '' }).expect(400);
+  const there = await live(owner, admin, { city: 'Hyderabad', locality: 'Gachibowli', pinCode: '500032' });
+  const ids = async (query: string) => (await request(ctx.http).get(`/api/properties?${query}`).expect(200)).body.map((p: { id: string }) => p.id);
+  expect(await ids('city=Hyderabad')).toContain(there);
+  expect(await ids('city=Hyderabad&locality=Gachibowli')).toContain(there);
+  expect(await ids('city=Bengaluru')).not.toContain(there);
+  await request(ctx.http).get('/api/properties?city=Atlantis').expect(400);
+});

@@ -67,7 +67,7 @@ export class OwnerService {
   saveDetails(ownerId: string, id: string, body: DetailsInput) {
     return this.change(ownerId, id, async (tx, old) => {
       await tx.property.update({ where: { id }, data: { ...body, amenities: [...new Set(body.amenities)] } });
-      const place = (['name', 'address', 'locality', 'pinCode'] as const).some((k) => old[k] !== body[k]);
+      const place = (['name', 'address', 'city', 'locality', 'pinCode'] as const).some((k) => old[k] !== body[k]);
       // The licence was checked against the old name and address, so that check no longer counts.
       if (place) await tx.licence.updateMany({ where: { propertyId: id }, data: { checkStatus: 'PENDING', checkedAt: null, checkedById: null, checklist: [] } });
       return place || old.food !== body.food;

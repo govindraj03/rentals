@@ -55,6 +55,7 @@ test('an owner lists a PG, an admin approves it, a tenant visits, moves in and r
   await expect(owner.getByText('Saved.', { exact: true })).toBeVisible();
   await owner.reload();
   await expect(owner.getByLabel('Address')).toHaveValue('12 Lake Road');
+  await owner.getByLabel('City').selectOption('Bengaluru');
   await owner.getByLabel('Locality').selectOption('Sahakar Nagar');
   await owner.getByLabel('PIN code').fill('560092');
   await owner.getByText('Women only').click();
@@ -186,10 +187,11 @@ test('an owner lists a PG, an admin approves it, a tenant visits, moves in and r
 test('filters live in the address, so a search can be shared and survives a reload', async ({ page, viewport }) => {
   await page.goto('/');
   await good(page);
+  await page.getByLabel('City').selectOption('Bengaluru');
   await page.getByLabel('Locality').selectOption('Nagavara');
   await page.getByLabel('Most you’ll pay a month').selectOption('13000');
   await page.getByRole('button', { name: 'Find a PG' }).click();
-  await expect(page).toHaveURL('/search?locality=Nagavara&max=13000');
+  await expect(page).toHaveURL('/search?city=Bengaluru&locality=Nagavara&max=13000');
   await expect(page.getByRole('link', { name: 'Demo: Rain Tree House' })).toBeVisible();
   await expect(page.getByText('Expired Licence')).toHaveCount(0);
   const small = viewport!.width < 1024;
@@ -204,6 +206,11 @@ test('filters live in the address, so a search can be shared and survives a relo
   await page.getByRole('button', { name: 'Clear filters' }).first().click();
   await expect(page.getByText(/^\d+ PGs/)).toBeVisible();
   await good(page);
+  // Another city shows only its own PGs, and an area from the old city isn't kept.
+  await page.getByLabel('City').selectOption('Hyderabad');
+  await expect(page.getByRole('heading', { level: 1, name: 'PGs in Hyderabad' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Demo: Gachibowli Nest' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Demo: Rain Tree House' })).toHaveCount(0);
 });
 
 test('a very long name wraps instead of widening the page', async ({ page }) => {

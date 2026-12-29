@@ -5,7 +5,7 @@ import type { Ctx } from './app';
 export type Person = Awaited<ReturnType<Ctx['as']>>;
 export const picture = () => sharp({ create: { width: 40, height: 30, channels: 3, background: '#3a7' } }).jpeg().toBuffer();
 export const details = {
-  name: 'Test PG', description: 'A calm house.', address: '1 Test Road', locality: 'Nagavara', pinCode: '560045', genderType: 'WOMEN',
+  name: 'Test PG', description: 'A calm house.', address: '1 Test Road', city: 'Bengaluru', locality: 'Nagavara', pinCode: '560045', genderType: 'WOMEN',
   food: 'NONE', amenities: ['Wi-Fi'], houseRules: '', noticeDays: 30,
 };
 export const room = { sharing: 2, ac: false, attachedBathroom: true, rentPaise: 900000, depositPaise: 1800000, totalBeds: 4, availableBeds: 2 };

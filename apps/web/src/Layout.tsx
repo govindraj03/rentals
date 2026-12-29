@@ -46,7 +46,7 @@ export function Layout() {
       <main id="main" tabIndex={-1} className="flex-1 outline-none"><Outlet /></main>
       <footer className="mx-auto w-full max-w-6xl overflow-hidden px-4 pt-10 md:px-6">
         <div className="flex flex-wrap items-start justify-between gap-8 border-t border-line pt-8">
-          <p className="max-w-sm text-lg">PGs around Manyata Tech Park, Bengaluru. We check the trade licence before a PG goes live.</p>
+          <p className="max-w-sm text-lg">PGs in cities across India. We check the trade licence before a PG goes live.</p>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-6 text-green [&_a]:py-2 [&_a]:underline [&_a]:underline-offset-4">
             <Link to="/search">Find a PG</Link><Link to="/for-owners">List your PG</Link>
             {import.meta.env.DEV && <Link to="/emails">Emails (this computer only)</Link>}

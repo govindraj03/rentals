@@ -1,9 +1,6 @@
 import type { Charge, Licence, Prisma, Property, RoomType } from '@prisma/client';
 import { dateOnly, isoDay, today } from '../common/validate';
 
-/** Areas within reach of Manyata Tech Park. Keep in step with apps/web/src/lib/format.ts. */
-export const LOCALITIES = ['Nagavara', 'Thanisandra', 'Hebbal', 'Rachenahalli', 'HBR Layout', 'Hennur', 'Kalyan Nagar', 'Kothanur', 'Jakkur', 'Sahakar Nagar', 'RT Nagar'] as const;
-
 /** What an admin confirms about each licence before approving. */
 export const CHECKLIST = ['name', 'address', 'number', 'expiry', 'readable'] as const;
 
@@ -30,7 +27,7 @@ type Full = Property & { rooms: RoomType[]; photos: unknown[]; licences: Pick<Li
 export function missing(p: Full) {
   const list: string[] = [];
   if (!p.description) list.push('Describe the PG');
-  if (!p.address || !p.locality || !p.pinCode) list.push('Add the full address');
+  if (!p.address || !p.city || !p.locality || !p.pinCode) list.push('Add the full address');
   if (!p.genderType) list.push('Say who can stay');
   if (!p.food) list.push('Say whether you serve food');
   if (!p.rooms.length) list.push('Add at least one room type');

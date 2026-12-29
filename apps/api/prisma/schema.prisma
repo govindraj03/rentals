@@ -104,6 +104,7 @@ model Property {
   name            String
   description     String         @default("")
   address         String         @default("")
+  city            String         @default("")
   locality        String         @default("")
   pinCode         String         @default("")
   genderType      GenderType?
@@ -128,7 +129,7 @@ model Property {
   visits   Visit[]
   savedBy  SavedProperty[]
 
-  @@index([status, locality])
+  @@index([status, city, locality])
   @@index([ownerId])
 }
 

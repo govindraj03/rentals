@@ -1,6 +1,6 @@
 # RentTent
 
-Find a PG near Manyata Tech Park, Bengaluru, with its trade licence checked and one all-in monthly price, then book a free visit.
+Find a PG in cities across India, with its trade licence checked and one all-in monthly price, then book a free visit.
 
 What it should do is in [docs/SPEC.md](docs/SPEC.md). Rules for working on it are in [CLAUDE.md](CLAUDE.md).
 

@@ -1,3 +1,5 @@
+import apiCities from '../../api/src/properties/cities.ts?raw';
+import webCities from './lib/cities.ts?raw';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -27,3 +29,5 @@ test('sign-up shows the server’s message beside the right field', async () => 
   await userEvent.click(await screen.findByRole('button', { name: 'Create account' }));
   expect((await screen.findByText('Enter a 10-digit Indian mobile number.')).id).toBe(screen.getByLabelText('Mobile number').getAttribute('aria-describedby')?.split(' ')[1]);
 });
+
+test('the website and the API have the same list of cities', () => { expect(webCities).toBe(apiCities); });

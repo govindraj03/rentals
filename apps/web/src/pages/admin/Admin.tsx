@@ -8,7 +8,7 @@ import { Area, Button, Check, DemoTag, Empty, Failed, Field, Loading, Note, onSu
 import { statusTone } from '../owner/MyPgs';
 import { OpenDocument } from '../owner/EditPg';
 
-type Row = { id: string; name: string; locality: string; status: PgStatus; isDemo: boolean; submittedAt: string | null; owner: { name: string }; licences: { type: LicenceType; expiresOn: string }[] };
+type Row = { id: string; name: string; city: string; locality: string; status: PgStatus; isDemo: boolean; submittedAt: string | null; owner: { name: string }; licences: { type: LicenceType; expiresOn: string }[] };
 export function Queue() {
   const [params, setParams] = useSearchParams();
   const status = (params.get('status') ?? 'SUBMITTED') as PgStatus;
@@ -21,7 +21,7 @@ export function Queue() {
         <ul className="grid gap-3">{data.map((p) => {
           const trade = p.licences.find((l) => l.type === 'TRADE');
           return <li key={p.id} className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-3xl bg-white p-4 hover:bg-stone">
-            <div><h2 className="text-xl"><Link className="after:absolute after:inset-0" to={`/admin/pg/${p.id}`}>{p.name}</Link> {p.isDemo && <DemoTag />}</h2><p>{p.locality}. {p.owner.name}.{p.submittedAt && ` Sent ${day(p.submittedAt)}.`}</p></div>
+            <div><h2 className="text-xl"><Link className="after:absolute after:inset-0" to={`/admin/pg/${p.id}`}>{p.name}</Link> {p.isDemo && <DemoTag />}</h2><p>{p.locality}, {p.city}. {p.owner.name}.{p.submittedAt && ` Sent ${day(p.submittedAt)}.`}</p></div>
             {trade && trade.expiresOn.slice(0, 10) < today() && <Tag tone="bad">Trade licence expired, hidden</Tag>}</li>;
         })}</ul>
       )}
@@ -61,7 +61,7 @@ function ReviewOne({ p, reload }: { p: AdminPg; reload: () => void }) {
       {waiting && p.missing.length > 0 && <Note tone="bad" className="mb-6">Not complete: {p.missing.join('. ')}.</Note>}
       <div className="grid gap-10 lg:grid-cols-2">
         <section className="grid content-start gap-4"><h2>Listing</h2>
-          <p><strong>{p.address}, {p.locality} {p.pinCode}</strong><br />{p.genderType && GENDER[p.genderType]}. {p.food && FOOD[p.food]}. {plural(p.noticeDays, 'day')} notice.</p>
+          <p><strong>{p.address}, {p.locality}, {p.city} {p.pinCode}</strong><br />{p.genderType && GENDER[p.genderType]}. {p.food && FOOD[p.food]}. {plural(p.noticeDays, 'day')} notice.</p>
           <p>Owner: {p.owner.name}, {p.owner.phone}, {p.owner.email}{p.owner.suspended && <strong className="text-brick"> (suspended)</strong>}</p>
           <ul className="grid grid-cols-2 gap-3">{p.photos.map((x, i) => <li key={x.file}><a href={photoUrl(x.file, 'large')} target="_blank" rel="noreferrer"><img src={photoUrl(x.file, 'small')} alt={`Photo ${i + 1}`} className="aspect-[4/3] w-full rounded-2xl bg-stone object-cover" /></a><p className="text-[15px] text-soft">{photoNote(x)}</p></li>)}</ul>
           <ul>{p.rooms.map((r) => <li key={r.id} className="border-b border-line py-2"><strong>{roomName(r)}: {rupees(r.allInPaise)} all-in</strong><br />Rent {rupees(r.rentPaise)}, deposit {rupees(r.depositPaise)}, {r.availableBeds} of {r.totalBeds} beds free</li>)}</ul>

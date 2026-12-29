@@ -2,7 +2,7 @@
 
 ## Goal
 
-Prove two things around Manyata Tech Park, Bengaluru: tenants will book visits through RentTent, and owners will pay for a filled bed.
+Prove two things, city by city, starting with Bengaluru: tenants will book visits through RentTent, and owners will pay for a filled bed.
 
 Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 
@@ -36,7 +36,7 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 ## Data
 
 - **User:** name, email, phone, password hash, role (TENANT, OWNER, ADMIN), suspended
-- **Property:** owner, name, description, address, locality, PIN code, gender type (MEN, WOMEN, COLIVING), food (NONE, VEG, BOTH), amenities, house rules, notice period, status, rejection reason
+- **Property:** owner, name, description, address, city, locality, PIN code, gender type (MEN, WOMEN, COLIVING), food (NONE, VEG, BOTH), amenities, house rules, notice period, status, rejection reason
 - **Room type:** property, sharing (1, 2, 3, 4), AC, attached bathroom, monthly rent in paise, deposit in paise, total beds, available beds
 - **Charge:** property, name, amount in paise, compulsory, how often
 - **Photo:** property, file, date taken, taken by (OWNER or RENTTENT)
@@ -55,6 +55,7 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 
 - All-in monthly price = rent + all compulsory monthly charges.
 - One-time compulsory charges appear separately, next to the deposit.
+- Cities and their localities are a fixed list in `cities.ts`. A PG's locality and PIN code must belong to its city.
 - A tenant can have at most 5 open visit requests.
 - Phone numbers are shared only once a visit is CONFIRMED.
 - A move-in counts only when both tenant and owner confirm it. The available bed count then drops by one.

@@ -20,7 +20,7 @@ export class AdminService {
   list(status: PropertyStatus) {
     return this.db.property.findMany({
       where: { status }, orderBy: { submittedAt: 'asc' }, take: 200,
-      select: { id: true, name: true, locality: true, status: true, isDemo: true, submittedAt: true, owner: { select: { name: true } }, licences: { select: { type: true, expiresOn: true, checkStatus: true } } },
+      select: { id: true, name: true, city: true, locality: true, status: true, isDemo: true, submittedAt: true, owner: { select: { name: true } }, licences: { select: { type: true, expiresOn: true, checkStatus: true } } },
     });
   }
 

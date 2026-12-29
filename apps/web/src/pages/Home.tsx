@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useGet } from '../lib/api';
-import { LOCALITIES, photoUrl, rupees } from '../lib/format';
+import { CITIES } from '../lib/cities';
+import { photoUrl, rupees } from '../lib/format';
 import { Cards } from '../lib/pg';
 import type { PgCard } from '../lib/types';
 import { Button, Empty, Failed, LinkButton, Loading, onSubmit, Select, useTitle } from '../lib/ui';
@@ -16,22 +18,24 @@ const HeroPhoto = ({ pg, shape }: { pg: PgCard; shape: string }) => (
 );
 
 export function Home() {
-  useTitle('Find a PG you can trust near Manyata Tech Park');
+  useTitle('Find a PG you can trust');
   const navigate = useNavigate();
   const { data, error, reload } = useGet<PgCard[]>('/properties?available=1', true);
+  const [city, setCity] = useState('');
   const [tall, short] = data ?? [];
   return (
     <>
       <section className="mx-auto max-w-6xl px-4 pt-6 md:px-6 md:pt-10">
         <div className="grid gap-10 md:grid-cols-[1.15fr_1fr]">
           <div>
-            <h1 className="text-green md:text-[4.6rem]">A PG you can trust near Manyata Tech Park</h1>
+            <h1 className="text-green md:text-[4.6rem]">A PG you can trust in your next city</h1>
             <p className="mt-5 max-w-md text-xl leading-snug md:text-2xl">We check the trade licence first. You see one full price, and visits are free.</p>
           </div>
           <div className="hidden grid-cols-[1.25fr_1fr] items-start gap-5 md:grid">{tall && <HeroPhoto pg={tall} shape="aspect-[3/4]" />}{short && <HeroPhoto pg={short} shape="mt-24 aspect-square" />}</div>
         </div>
-        <form className="mt-7 grid items-end gap-x-8 gap-y-5 rounded-[32px] bg-yellow p-5 md:mt-10 md:grid-cols-[1fr_1fr_auto] md:rounded-[40px] md:px-10 md:py-8" onSubmit={onSubmit((v) => navigate(`/search?${new URLSearchParams(Object.entries(v).filter(([, x]) => x))}`))}>
-          <Select bar label="Locality" name="locality"><option value="">Anywhere nearby</option>{LOCALITIES.map((l) => <option key={l}>{l}</option>)}</Select>
+        <form className="mt-7 grid items-end gap-x-8 gap-y-5 rounded-[32px] bg-yellow p-5 md:mt-10 md:grid-cols-[1fr_1fr_1fr_auto] md:rounded-[40px] md:px-10 md:py-8" onSubmit={onSubmit((v) => navigate(`/search?${new URLSearchParams(Object.entries(v).filter(([, x]) => x))}`))}>
+          <Select bar label="City" name="city" value={city} onChange={(e) => setCity(e.target.value)}><option value="">All cities</option>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</Select>
+          <Select bar key={city} label="Locality" name="locality" disabled={!city}><option value="">{city ? 'Anywhere' : 'Choose a city first'}</option>{CITIES[city]?.areas.map((l) => <option key={l}>{l}</option>)}</Select>
           <Select bar label="Most you’ll pay a month" name="max"><option value="">Any price</option>{BUDGETS.map((b) => <option key={b} value={b}>{rupees(b * 100)}</option>)}</Select>
           <Button type="submit">Find a PG</Button>
         </form>
@@ -45,7 +49,7 @@ export function Home() {
 
       <section className="mx-auto max-w-6xl md:px-6">
         <div className="grid gap-9 bg-white px-4 py-12 md:grid-cols-[1fr_1.4fr] md:gap-16 md:rounded-[40px] md:p-16">
-          <div><h2>How we check a licence</h2><p className="mt-3 text-soft">A PG in Bengaluru needs a trade licence from the city. If it serves food, it needs a food licence (FSSAI) too. A check is not a guarantee, so always visit before you pay.</p></div>
+          <div><h2>How we check a licence</h2><p className="mt-3 text-soft">Every PG here gives us its trade licence. If it serves food, we ask for its food licence (FSSAI) too. A check is not a guarantee, so always visit before you pay.</p></div>
           <ol className="grid gap-6">
             {[['The owner uploads the document', 'It stays private. Only our team and that owner can open it.'],
               ['A person on our team reads it', 'We compare the name, address, number and expiry date with the listing.'],

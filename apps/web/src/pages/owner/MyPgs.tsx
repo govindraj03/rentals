@@ -41,7 +41,7 @@ export function MyPgs() {
           return (
             <li key={p.id} className="flex flex-col rounded-3xl bg-white p-4 md:p-6">
               <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="text-2xl">{p.name}</h2><span className="flex items-center gap-2">{p.isDemo && <DemoTag />}<Tag tone={expired ? 'bad' : statusTone(p.status)}>{expired ? 'Hidden' : STATUS[p.status]}</Tag></span></div>
-              <p className="mt-1.5">{p.locality || 'No locality yet'}{prices.length > 0 && `. From ${rupees(Math.min(...prices))} all-in`}</p>
+              <p className="mt-1.5">{p.locality ? `${p.locality}, ${p.city}` : 'No locality yet'}{prices.length > 0 && `. From ${rupees(Math.min(...prices))} all-in`}</p>
               {p.rooms.length > 0 && <p>{plural(p.rooms.reduce((n, r) => n + r.availableBeds, 0), 'bed')} free of {p.rooms.reduce((n, r) => n + r.totalBeds, 0)}</p>}
               {p.status === 'APPROVED' && <BedCounts pg={p} reload={reload} />}
               {expired && <Note tone="bad" className="mt-3">Your trade licence has expired, so this PG is hidden. Upload the renewed one.</Note>}

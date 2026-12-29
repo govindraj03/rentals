@@ -5,11 +5,13 @@ import { Me, Only, Public } from '../auth/access';
 import type { SessionUser } from '../auth/sessions';
 import { Db } from '../common/prisma';
 import { Valid } from '../common/validate';
-import { allIn, isPublic, LOCALITIES } from './rules';
+import { CITIES } from './cities';
+import { allIn, isPublic } from './rules';
 
 const flag = z.literal('1').optional();
 const Filters = z.strictObject({
-  locality: z.enum(LOCALITIES).optional(),
+  city: z.enum(Object.keys(CITIES)).optional(),
+  locality: z.enum(Object.values(CITIES).flatMap((c) => c.areas)).optional(),
   /** Highest all-in monthly price, in rupees. */
   max: z.coerce.number().int().min(1).max(500_000).optional(),
   sharing: z.coerce.number().int().min(1).max(4).optional(),
@@ -21,7 +23,7 @@ type FiltersInput = z.infer<typeof Filters>;
 
 // Only fields a visitor may see. Owner contact details are never selected here.
 const card = {
-  id: true, name: true, locality: true, genderType: true, food: true, isDemo: true,
+  id: true, name: true, city: true, locality: true, genderType: true, food: true, isDemo: true,
   rooms: { select: { id: true, sharing: true, ac: true, attachedBathroom: true, rentPaise: true, depositPaise: true, totalBeds: true, availableBeds: true } },
   charges: { select: { name: true, amountPaise: true, compulsory: true, frequency: true }, orderBy: { id: 'asc' } },
   photos: { select: { file: true, takenOn: true, takenBy: true }, orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] },
@@ -37,7 +39,7 @@ function toCard(p: Row, f: FiltersInput = {}) {
   const room = fits.find((r) => r.availableBeds > 0) ?? fits[0];
   if (!room) return null;
   return {
-    id: p.id, name: p.name, locality: p.locality, genderType: p.genderType, food: p.food, isDemo: p.isDemo, photo: p.photos[0], room,
+    id: p.id, name: p.name, city: p.city, locality: p.locality, genderType: p.genderType, food: p.food, isDemo: p.isDemo, photo: p.photos[0], room,
     tradeCheckedAt: p.licences.find((l) => l.type === 'TRADE')?.checkedAt, otherRooms: p.rooms.length - 1,
   };
 }
@@ -48,7 +50,7 @@ export class PublicService {
 
   async search(f: FiltersInput) {
     // Prices are worked out here, not in the database. Fine for a pilot; move to SQL past about a thousand PGs.
-    const rows = await this.db.property.findMany({ where: { ...isPublic(), locality: f.locality, genderType: f.gender, food: f.food }, select: card });
+    const rows = await this.db.property.findMany({ where: { ...isPublic(), city: f.city, locality: f.locality, genderType: f.gender, food: f.food }, select: card });
     return rows.flatMap((p) => toCard(p, f) ?? [])
       .sort((a, b) => Number(b.room.availableBeds > 0) - Number(a.room.availableBeds > 0) || a.room.allInPaise - b.room.allInPaise);
   }

@@ -25,8 +25,6 @@ export const VISIT: Record<VisitStatus, string> = {
 };
 export const STATUS: Record<PgStatus, string> = { DRAFT: 'Draft', SUBMITTED: 'Being checked', APPROVED: 'Live', REJECTED: 'Needs changes', SUSPENDED: 'Suspended' };
 
-/** Areas within reach of Manyata Tech Park. Keep in step with apps/api/src/properties/rules.ts. */
-export const LOCALITIES = ['Nagavara', 'Thanisandra', 'Hebbal', 'Rachenahalli', 'HBR Layout', 'Hennur', 'Kalyan Nagar', 'Kothanur', 'Jakkur', 'Sahakar Nagar', 'RT Nagar'];
 
 /** What a tenant pays every month: rent plus every compulsory monthly charge. The API works this out too. */
 export const allIn = (rentPaise: number, charges: Pick<Charge, 'amountPaise' | 'compulsory' | 'frequency'>[]) =>

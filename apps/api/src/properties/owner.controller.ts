@@ -8,7 +8,7 @@ import type { SessionUser } from '../auth/sessions';
 import { Limit } from '../common/limits';
 import { isoDate, paise, text, today, Valid } from '../common/validate';
 import { OwnerService } from './owner.service';
-import { LOCALITIES } from './rules';
+import { CITIES } from './cities';
 
 const name = text('the name of your PG', 2, 80);
 const long = (label: string, max: number) => z.string().trim().max(max, `Keep ${label} under ${max} characters.`);
@@ -16,11 +16,15 @@ const Create = z.strictObject({ name });
 // Blank answers are fine in a draft. Submitting checks that nothing is missing.
 const Details = z.strictObject({
   name, description: long('the description', 1500), address: long('the address', 300),
-  locality: z.enum(['', ...LOCALITIES], { error: 'Choose a locality from the list.' }),
-  pinCode: z.string().trim().regex(/^(|56\d{4})$/, 'Enter a Bengaluru PIN code, like 560045.'),
+  city: z.enum(['', ...Object.keys(CITIES)], { error: 'Choose a city from the list.' }), locality: z.string().max(60),
+  pinCode: z.string().trim().regex(/^(|[1-9]\d{5})$/, 'Enter a 6-digit PIN code.'),
   genderType: z.enum(['MEN', 'WOMEN', 'COLIVING']).nullable(), food: z.enum(['NONE', 'VEG', 'BOTH']).nullable(),
   amenities: z.array(text('the amenity', 2, 40)).max(20), houseRules: long('the house rules', 1000),
   noticeDays: z.number({ error: 'Enter the notice period in days.' }).int().min(0, 'Enter the notice period in days.').max(90, 'The notice period can’t be over 90 days.'),
+}).superRefine((d, ctx) => {
+  const city = CITIES[d.city];
+  if (d.locality && !city?.areas.includes(d.locality)) ctx.addIssue({ code: 'custom', path: ['locality'], message: city ? `Choose a locality in ${d.city}.` : 'Choose the city first.' });
+  if (d.pinCode && city && !d.pinCode.startsWith(city.pin)) ctx.addIssue({ code: 'custom', path: ['pinCode'], message: `PIN codes in ${d.city} start with ${city.pin}.` });
 });
 const beds = z.number({ error: 'Enter the number of beds.' }).int('Enter a whole number of beds.').max(200, 'That is too many beds for one room type.');
 const Rooms = z.strictObject({ rooms: z.array(z.strictObject({

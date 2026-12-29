@@ -12,7 +12,7 @@ export const DEMO_PASSWORD = 'demo-renttent-only';
 type Room = [sharing: number, ac: boolean, bath: boolean, rent: number, deposit: number, total: number, free: number];
 type Charge = [name: string, amount: number, compulsory: boolean, frequency: 'MONTHLY' | 'ONE_TIME'];
 type Demo = {
-  name: string; locality: string; pin: string; address: string; gender: GenderType; food: Food; status: PropertyStatus;
+  name: string; city?: string; locality: string; pin: string; address: string; gender: GenderType; food: Food; status: PropertyStatus;
   notice: number; amenities: string[]; about: string; rules: string; rooms: Room[]; charges: Charge[]; photos: string[]; tradeExpires?: number; reason?: string; owner?: 1;
 };
 
@@ -61,6 +61,15 @@ const demos: Demo[] = [
     amenities: ['Wi-Fi'], about: 'Rejected, so you can see what the owner is asked to fix.', rules: '', rooms: [[3, false, false, 5200, 10400, 9, 9]], charges: [] },
   { name: 'Demo: Expired Licence PG', photos: ['bunks', 'corner', 'verandah'], locality: 'Nagavara', pin: '560045', address: 'Demo address 9', gender: 'MEN', food: 'NONE', status: 'APPROVED', notice: 30, tradeExpires: -5,
     amenities: ['Wi-Fi'], about: 'Approved, but hidden from search because its trade licence has expired.', rules: '', rooms: [[2, false, true, 7000, 14000, 6, 3]], charges: [] },
+  { name: 'Demo: Gachibowli Nest', photos: ['lounge', 'sunny', 'dining'], city: 'Hyderabad', locality: 'Gachibowli', pin: '500032', address: 'Demo address 10', gender: 'COLIVING', food: 'BOTH', status: 'APPROVED', notice: 30, owner: 1,
+    amenities: ['Wi-Fi', 'Washing machine', 'Power backup'], about: 'Shared floors with a common lounge and three meals a day.', rules: 'Visitors are welcome until 8 pm.',
+    rooms: [[2, true, true, 10500, 21000, 10, 3], [3, false, true, 8500, 17000, 9, 2]], charges: [['Food', 2500, true, 'MONTHLY']] },
+  { name: 'Demo: Hinjawadi House', photos: ['window', 'table', 'chai'], city: 'Pune', locality: 'Hinjawadi', pin: '411057', address: 'Demo address 11', gender: 'MEN', food: 'VEG', status: 'APPROVED', notice: 30, owner: 1,
+    amenities: ['Wi-Fi', 'Washing machine', 'Power backup'], about: 'Plain, bright rooms with home-style vegetarian food.', rules: 'Visitors are welcome until 8 pm.',
+    rooms: [[2, true, true, 9500, 19000, 10, 3], [3, false, true, 7500, 15000, 9, 2]], charges: [['Food', 2300, true, 'MONTHLY']] },
+  { name: 'Demo: Laxmi Nagar Study PG', photos: ['linen', 'table', 'plants'], city: 'Delhi', locality: 'Laxmi Nagar', pin: '110092', address: 'Demo address 12', gender: 'WOMEN', food: 'NONE', status: 'APPROVED', notice: 30, owner: 1,
+    amenities: ['Wi-Fi', 'Washing machine', 'Power backup'], about: 'Quiet rooms with a desk for each person.', rules: 'Visitors are welcome until 8 pm.',
+    rooms: [[2, true, true, 9000, 18000, 10, 3], [3, false, true, 7000, 14000, 9, 2]], charges: [['Electricity (fixed)', 600, true, 'MONTHLY']] },
 ];
 
 export async function seed(db: PrismaClient) {
@@ -91,7 +100,7 @@ export async function seed(db: PrismaClient) {
       };
     }));
     const p = await db.property.create({ data: {
-      ownerId: owners[d.owner ?? 0].id, isDemo: true, name: d.name, description: d.about, address: d.address, locality: d.locality, pinCode: d.pin,
+      ownerId: owners[d.owner ?? 0].id, isDemo: true, name: d.name, description: d.about, address: d.address, city: d.city ?? 'Bengaluru', locality: d.locality, pinCode: d.pin,
       genderType: d.gender, food: d.food, amenities: d.amenities, houseRules: d.rules, noticeDays: d.notice, status: d.status, rejectionReason: d.reason,
       submittedAt: checkedAt, approvedAt: checked ? checkedAt : null,
       rooms: { create: d.rooms.map(([sharing, ac, attachedBathroom, rent, deposit, totalBeds, availableBeds]) => ({ sharing, ac, attachedBathroom, rentPaise: rent * 100, depositPaise: deposit * 100, totalBeds, availableBeds })) },

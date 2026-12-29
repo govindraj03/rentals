@@ -1,7 +1,8 @@
 import { type ReactNode, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { api, useGet } from '../../lib/api';
-import { allIn, day, FOOD, GENDER, LICENCE, LOCALITIES, photoUrl, plural, roomName, rupees, SHARING, STATUS, today, toPaise } from '../../lib/format';
+import { CITIES } from '../../lib/cities';
+import { allIn, day, FOOD, GENDER, LICENCE, photoUrl, plural, roomName, rupees, SHARING, STATUS, today, toPaise } from '../../lib/format';
 import { photoNote, Price } from '../../lib/pg';
 import type { Charge, Food, Gender, LicenceType, OwnerPg } from '../../lib/types';
 import { Area, Button, Check, Choice, Failed, Field, Loading, Note, Page, Select, Tag, TextButton, useAction, useShowCurrent } from '../../lib/ui';
@@ -61,7 +62,7 @@ const stays = (e: React.FormEvent) => (e.nativeEvent as SubmitEvent).submitter?.
 const AMENITIES = ['Wi-Fi', 'Washing machine', 'Power backup', 'Housekeeping', 'Lift', 'Two-wheeler parking', 'Common kitchen', 'Fridge', 'Drinking water', 'CCTV at entrance', 'Study room', 'Gym corner'];
 function Basics({ pg, save, act }: StepProps) {
   const [f, setF] = useState({
-    name: pg.name, description: pg.description, address: pg.address, locality: pg.locality, pinCode: pg.pinCode, genderType: pg.genderType, food: pg.food,
+    name: pg.name, description: pg.description, address: pg.address, city: pg.city, locality: pg.locality, pinCode: pg.pinCode, genderType: pg.genderType, food: pg.food,
     amenities: pg.amenities, houseRules: pg.houseRules, noticeDays: String(pg.noticeDays),
   });
   const text = (k: 'name' | 'description' | 'address' | 'locality' | 'pinCode' | 'houseRules' | 'noticeDays') => ({ value: f[k], error: act.fields[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
@@ -70,7 +71,8 @@ function Basics({ pg, save, act }: StepProps) {
       <Field label="Name of your PG" hint="Use the same name as your trade licence." {...text('name')} />
       <Area label="Address" rows={2} hint="As written on your trade licence." {...text('address')} />
       <div className="grid gap-6 sm:grid-cols-2">
-        <Select label="Locality" {...text('locality')}><option value="">Choose one</option>{LOCALITIES.map((l) => <option key={l}>{l}</option>)}</Select>
+        <Select label="City" value={f.city} error={act.fields.city} onChange={(e) => setF({ ...f, city: e.target.value, locality: '' })}><option value="">Choose one</option>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</Select>
+        <Select label="Locality" {...text('locality')} disabled={!f.city}><option value="">{f.city ? 'Choose one' : 'Choose the city first'}</option>{CITIES[f.city]?.areas.map((l) => <option key={l}>{l}</option>)}</Select>
         <Field label="PIN code" inputMode="numeric" maxLength={6} {...text('pinCode')} />
       </div>
       <Choice label="Who can stay?" name="gender" options={GENDER} value={f.genderType} onChange={(genderType: Gender) => setF({ ...f, genderType })} />

@@ -13,7 +13,7 @@ const DAY = 86_400_000;
 const person = { select: { name: true, phone: true, email: true, suspended: true } } as const;
 const include = {
   tenant: person, roomType: { select: { id: true, sharing: true, ac: true } },
-  property: { select: { id: true, name: true, address: true, locality: true, food: true, isDemo: true, ownerId: true, owner: person, rooms: { select: { id: true, sharing: true, ac: true, availableBeds: true } } } },
+  property: { select: { id: true, name: true, address: true, city: true, locality: true, food: true, isDemo: true, ownerId: true, owner: person, rooms: { select: { id: true, sharing: true, ac: true, availableBeds: true } } } },
   moveIn: { select: { roomTypeId: true, date: true, confirmedByTenantAt: true, confirmedByOwnerAt: true, movedOutAt: true, review: { select: { id: true } } } },
 } satisfies Prisma.VisitInclude;
 type Row = Prisma.VisitGetPayload<{ include: typeof include }>;
