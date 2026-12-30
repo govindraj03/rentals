@@ -20,13 +20,23 @@ const HeroPhoto = ({ pg, shape }: { pg: PgCard; shape: string }) => (
   </Link>
 );
 
+/** Only for tenants. It keeps its place on the page in every state, so nothing jumps when the picks arrive. */
+function ForYou() {
+  const { data, error, reload } = useGet<MyPicks>('/picks', true);
+  return (
+    <section className="mx-auto max-w-6xl px-4 pt-14 md:px-6 md:pt-24">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><h2>Picked for you</h2>{data?.wish && <LinkButton look="line" to="/picks">See all your picks</LinkButton>}</div>
+      {error ? <Failed error={error} retry={reload} /> : !data ? <Loading what="Finding homes for you" /> : data.wish ? <PickCards picks={data.picks.slice(0, 3)} onChange={reload} />
+        : <div className="grid justify-items-start gap-4 rounded-3xl bg-stone px-5 py-7 md:px-10"><p>Tell us once what you’re looking for. Homes that suit you will show up here, and change by themselves as beds fill and free up.</p><LinkButton look="line" to="/picks">Say what you want</LinkButton></div>}
+    </section>
+  );
+}
+
 export function Home() {
   useTitle('Find a home you can trust');
   const navigate = useNavigate();
   const { data, error, reload } = useGet<PgCard[]>('/properties?available=1', true);
   const { user } = useSession();
-  const { data: mine } = useGet<MyPicks>(user?.role === 'TENANT' ? '/picks' : null, true);
-  const picks = user?.role === 'TENANT' ? mine?.picks.slice(0, 3) ?? [] : [];
   const [city, setCity] = useState('');
   const [tall, short] = data ?? [];
   return (
@@ -48,10 +58,7 @@ export function Home() {
         <Ask className="mt-4" />
       </section>
 
-      {picks.length > 0 && <section className="mx-auto max-w-6xl px-4 pt-14 md:px-6 md:pt-24">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><h2>Picked for you</h2><LinkButton look="line" to="/picks">See all your picks</LinkButton></div>
-        <PickCards picks={picks} />
-      </section>}
+      {user?.role === 'TENANT' && <ForYou />}
 
       <section className="mx-auto max-w-6xl px-4 pt-14 pb-12 md:px-6 md:pt-24 md:pb-20">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><h2>Homes with free beds</h2><LinkButton look="line" to="/search">See all homes</LinkButton></div>
