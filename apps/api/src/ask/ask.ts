@@ -65,7 +65,7 @@ export class AskService {
     const mine = await this.db.wish.findUnique({ where: { userId } });
     if (!mine) return { wish: null, picks: [] };
     const filters = cleaned(mine.filters as Record<string, unknown>);
-    return { wish: { text: mine.text, missed: mine.missed, by: mine.byAi ? 'AI' : 'WORDS', filters }, picks: await this.pgs.picks(Filters.parse(filters)) };
+    return { wish: { text: mine.text, missed: mine.missed, by: mine.byAi ? 'AI' : 'WORDS', filters }, picks: await this.pgs.picks(Filters.parse(filters), userId) };
   }
   async save(userId: string, input: string) {
     const { filters, missed, by } = await this.read(input);
