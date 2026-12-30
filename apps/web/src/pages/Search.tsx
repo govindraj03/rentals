@@ -49,7 +49,7 @@ export function Search() {
       <Choice label="Sharing" name={`${id}s`} value={get('sharing')} onChange={(v) => set('sharing', v)} options={[['', 'Any'], ['1', 'Single'], ['2', '2'], ['3', '3'], ['4', '4']]} />
       <Choice label="Who can stay" name={`${id}g`} value={get('gender')} onChange={(v) => set('gender', v)} options={[['', 'Any'], ['WOMEN', 'Women only'], ['MEN', 'Men only'], ['COLIVING', 'Co-living']]} />
       <Choice label="Food" name={`${id}f`} value={get('food')} onChange={(v) => set('food', v)} options={[['', 'Any'], ['VEG', 'Veg only'], ['BOTH', 'Veg and non-veg'], ['NONE', 'No food']]} />
-      <div><Check label="AC room" checked={get('ac') === '1'} onChange={(e) => set('ac', e.target.checked ? '1' : '')} /><Check label="Has a free bed now" checked={get('available') === '1'} onChange={(e) => set('available', e.target.checked ? '1' : '')} /></div>
+      <Check label="AC room" checked={get('ac') === '1'} onChange={(e) => set('ac', e.target.checked ? '1' : '')} />
       <Field label="Moving in by" type="date" min={today()} max={today(365)} value={get('by')} onChange={(e) => set('by', e.target.value)} />
       <Select label="Lowest all-in price" value={get('min')} onChange={(e) => set('min', e.target.value)}><option value="">Any price</option>{prices(min)}</Select>
       <Select label="Kind of place" value={get('kind')} onChange={(e) => set('kind', e.target.value)}><option value="">Any</option>{Object.entries(KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
@@ -57,8 +57,10 @@ export function Search() {
       <fieldset><legend className="font-medium">Must have</legend>{AMENITIES.map((a) => <Check key={a} label={a} checked={has.includes(a)} onChange={(e) => set('has', (e.target.checked ? [...has, a] : has.filter((x) => x !== a)).join(','))} />)}</fieldset>
     </div>
   );
-  const extra = active.filter(([k]) => k !== 'city' && k !== 'locality' && k !== 'max' && k !== 'q').length;
+  const extra = active.filter(([k]) => k !== 'city' && k !== 'locality' && k !== 'max' && k !== 'q' && k !== 'available').length;
   const count = data ? plural(data.length, 'home') : 'Homes';
+  const freeOnly = get('available') === '1';
+  const free = data?.filter((p) => p.room.availableBeds > 0).length ?? 0;
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-16 md:px-6 md:pt-12">
@@ -75,9 +77,10 @@ export function Search() {
       <div className="lg:mt-8 lg:grid lg:grid-cols-[17rem_1fr] lg:gap-12">
         <form aria-label="More filters" className="hidden lg:block" onSubmit={(e) => e.preventDefault()}>{more('d')}</form>
         <section className="mt-6 lg:mt-0"><h2 className="sr-only">Results</h2>
-          <div className="mb-4 flex min-h-11 items-center justify-between gap-4"><p role="status">{loading ? 'Finding homes…' : error ? '' : `${count}${data?.length ? ', free beds first, then lowest price' : ''}`}</p>{active.length > 0 && <TextButton onClick={clear}>Clear filters</TextButton>}</div>
+          <div className="flex min-h-11 items-center justify-between gap-4"><p role="status">{loading ? 'Finding homes…' : error ? '' : !data?.length ? count : freeOnly ? `${count} with a free bed now, lowest price first` : `${count}, ${free} with a free bed now. Those come first, then lowest price`}</p>{active.length > 0 && <TextButton className="flex-none" onClick={clear}>Clear filters</TextButton>}</div>
+          <div className="mb-5 w-fit rounded-2xl border border-soft bg-white px-4 has-checked:border-ink has-checked:bg-leaf"><Check label="Only homes with a free bed now" checked={freeOnly} onChange={(e) => set('available', e.target.checked ? '1' : '')} /></div>
           {error ? <Failed error={error} retry={reload} /> : !data ? <Loading what="Finding homes" /> : data.length ? <div className={loading ? 'opacity-60' : ''}><Cards pgs={data} /></div>
-            : <Empty title="No home fits all of that"><p>Try a higher price, a nearby locality or fewer filters.</p>{active.length > 0 && <Button onClick={clear}>Clear filters</Button>}</Empty>}
+            : <Empty title="No home fits all of that"><p>Try a higher price, a nearby locality or fewer filters.</p>{freeOnly && <Button look="line" onClick={() => set('available', '')}>Include homes that are full</Button>}{active.length > 0 && <Button onClick={clear}>Clear filters</Button>}</Empty>}
         </section>
       </div>
       <Sheet title="More filters" open={open} onClose={() => setOpen(false)}>{more('m')}<Button className="mt-6 w-full" onClick={() => setOpen(false)}>Show {count}</Button></Sheet>
