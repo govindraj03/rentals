@@ -10,8 +10,8 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 
 | Role | Can do |
 |---|---|
-| Visitor | Search and view approved PGs |
-| Tenant | Everything above, plus save PGs, book visits, confirm move-in, review |
+| Visitor | Search with filters or in their own words, and view approved PGs |
+| Tenant | Everything above, plus save and compare PGs, get homes picked for them, write to owners, find roommates, book visits, confirm move-in, review |
 | Owner | Add PGs, upload licences and photos, set beds and prices, answer visit requests |
 | Admin | Check licences, approve or reject PGs, suspend users, see pilot numbers |
 
@@ -29,9 +29,10 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 2. Search results with filters
 3. PG details
 4. Sign up and log in
-5. Tenant: my visits, saved PGs
+5. Tenant: my visits, saved PGs, compare, homes picked for you, roommates
 6. Owner: my PGs, add or edit PG, visit requests
-7. Admin: review queue, PG review, users, pilot numbers
+7. Admin: review queue, PG review, reports, users, pilot numbers
+8. Tenant and owner: messages, profile
 
 ## Data
 
@@ -48,6 +49,7 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 - **Chat:** the two people, the home it is about, messages, who has read what, who closed it
 - **Roommate:** tenant, on or off, gender, who may see them, city, areas, budget, moving date, food, smoking, hours, a few words, and company, college and hometown if they chose to use them
 - **Match:** the pair, who asked, and yes or no
+- **Wish:** tenant, what they said they want, the filters read from it, and what couldn't be filtered
 - **Report:** what it is about, who sent it, reason, when it was dealt with
 - **Audit log:** who, what, which record, when
 
@@ -76,6 +78,10 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 - People see a first name, areas (never an exact location), budget, habits and reasons. Someone's company, college or hometown is shown only to people who share their own. RentTent doesn't check them, and says so.
 - Two tenants can write to each other only after both say yes. After a no, neither sees the other again.
 - Friends join through an invite link. We don't read anyone's contacts, social media or phone location.
+- Anyone can say what they want in their own words. Code built into the site reads it on our own server and turns it into the ordinary filters below, which the person can see and change. It says so when it can't read anything useful.
+- What people type, and their details, are never sent to an outside AI service. The site doesn't call this AI on screen.
+- Reading someone's words only sets filters. It never writes or changes facts about a home.
+- A tenant can keep what they asked for, and homes that suit it are picked for them, best fit first. Each pick says what fits and what doesn't, taken only from the listing. Picks change by themselves as beds fill and free up. The tenant can change or delete what they saved at any time.
 - Changing a password logs out the person's other devices.
 - Owners can also mark one bed filled or vacated for people who came or left outside RentTent. This does not send the PG back for review.
 - Open pages show bed and visit changes within about a second, without a refresh.
