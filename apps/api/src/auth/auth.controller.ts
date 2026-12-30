@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Post, Put, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
+import { hasContact } from '../common/contacts';
 import { Limit } from '../common/limits';
 import { text, Valid } from '../common/validate';
 import { type AppRequest, Me, Public, SignedIn } from './access';
@@ -13,7 +14,9 @@ export const phone = z.string({ error: 'Enter your mobile number.' })
   .transform((s) => s.replace(/[\s-]/g, '').replace(/^(\+?91(?=\d{10}$)|0)/, ''))
   .pipe(z.string().regex(/^[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number.'));
 
-export const SignUp = z.strictObject({ name: text('your name', 2, 80), email, phone, password });
+// Others see a first name before a visit is confirmed.
+const name = text('your name', 2, 80).refine((s) => !hasContact(s), 'Leave phone numbers and emails out of your name.');
+export const SignUp = z.strictObject({ name, email, phone, password });
 const Profile = SignUp.pick({ name: true, phone: true });
 const NewPassword = z.strictObject({ current: z.string({ error: 'Enter your current password.' }).min(1, 'Enter your current password.').max(200), password });
 const LogIn = z.strictObject({ email, password: z.string({ error: 'Enter your password.' }).min(1, 'Enter your password.').max(200) });

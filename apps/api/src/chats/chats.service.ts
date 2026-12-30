@@ -1,17 +1,16 @@
 import { ConflictException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma, VisitStatus } from '@prisma/client';
 import type { SessionUser } from '../auth/sessions';
+import { hasContact } from '../common/contacts';
 import { Live } from '../common/live';
 import { Db } from '../common/prisma';
 import { Mailer } from '../mail/mailer';
 
 const TALKING: VisitStatus[] = ['REQUESTED', 'CONFIRMED', 'COMPLETED'];
 const MET: VisitStatus[] = ['CONFIRMED', 'COMPLETED'];
-/** An Indian mobile number however it is spaced, an email address, or a WhatsApp link. */
-export const CONTACT = /(?<!\d)(?:\+?91|0)?[\s.-]*[6-9](?:[\s.-]*\d){9}(?!\d)|[^\s@]+@[^\s@]+\.[a-z]{2,}|wa\.me/i;
 const include = {
   property: { select: { id: true, name: true, ownerId: true } },
-  members: { select: { userId: true, user: { select: { name: true, email: true } } } },
+  members: { select: { userId: true, user: { select: { name: true, email: true, suspended: true } } } },
 } satisfies Prisma.ChatInclude;
 type Row = Prisma.ChatGetPayload<{ include: typeof include }>;
 type Tx = Prisma.TransactionClient;
@@ -20,9 +19,12 @@ type Tx = Prisma.TransactionClient;
 export class ChatsService {
   constructor(private readonly db: Db, private readonly mailer: Mailer, private readonly live: Live) {}
 
-  /** Finds or starts the one chat with this key. */
-  start(tx: Tx, key: string, userIds: [string, string], propertyId?: string) {
-    return tx.chat.upsert({ where: { key }, update: {}, create: { key, propertyId, members: { create: userIds.map((userId) => ({ userId })) } }, select: { id: true } });
+  /** Finds or starts the one chat with this key. Every step can be repeated, so both people can open it at the same moment. */
+  async start(tx: Tx, key: string, userIds: [string, string], propertyId?: string) {
+    await tx.chat.createMany({ data: { key, propertyId }, skipDuplicates: true });
+    const chat = await tx.chat.findUniqueOrThrow({ where: { key }, select: { id: true } });
+    await tx.chatMember.createMany({ data: userIds.map((userId) => ({ chatId: chat.id, userId })), skipDuplicates: true });
+    return chat;
   }
 
   /** A tenant and an owner can talk once the tenant has asked to visit. */
@@ -37,6 +39,7 @@ export class ChatsService {
 
   /** What these two may do now. It follows the visit, so a declined visit also ends the chat. */
   private async rules(chat: Row) {
+    if (chat.members.some((m) => m.user.suspended)) return { allowed: false, contacts: false };
     if (!chat.property) return { allowed: true, contacts: true };
     const { id: propertyId, ownerId } = chat.property;
     const tenantId = chat.members.find((m) => m.userId !== ownerId)!.userId;
@@ -83,7 +86,7 @@ export class ChatsService {
     const chat = await this.mine(me, id);
     const { allowed, contacts } = await this.rules(chat);
     if (chat.closedById || !allowed) throw new ConflictException('This conversation is closed.');
-    if (!contacts && CONTACT.test(text)) {
+    if (!contacts && hasContact(text)) {
       throw new HttpException({ message: 'Phone numbers and emails can be shared once the visit is confirmed.', fields: { text: 'Phone numbers and emails can be shared once the visit is confirmed.' } }, 400);
     }
     const to = chat.members.find((m) => m.userId !== me.id)!;
@@ -91,7 +94,9 @@ export class ChatsService {
       const [member] = await tx.$queryRaw<{ readAt: Date }[]>`SELECT "readAt" FROM "ChatMember" WHERE "chatId" = ${id} AND "userId" = ${to.userId} FOR UPDATE`;
       const waiting = await tx.message.count({ where: { chatId: id, senderId: me.id, createdAt: { gt: member.readAt } } });
       const { createdAt } = await tx.message.create({ data: { chatId: id, senderId: me.id, text } });
-      await tx.chat.update({ where: { id }, data: { lastAt: createdAt } });
+      // Checked again here, in case the other person closed it a moment ago.
+      const { count } = await tx.chat.updateMany({ where: { id, closedById: null }, data: { lastAt: createdAt } });
+      if (!count) throw new ConflictException('This conversation is closed.');
       return waiting === 0;
     });
     // One email until they have read it, and never what was said.

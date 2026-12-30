@@ -2,13 +2,13 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from
 import { z } from 'zod';
 import { Me, Only } from '../auth/access';
 import type { SessionUser } from '../auth/sessions';
-import { CONTACT } from '../chats/chats.service';
+import { hasContact } from '../common/contacts';
 import { Limit } from '../common/limits';
 import { isoDate, paise, today, Valid } from '../common/validate';
 import { CITIES } from '../properties/cities';
 import { MatchesService } from './matches.service';
 
-const own = (what: string, max: number) => z.string().trim().max(max, `Keep ${what} under ${max} characters.`).refine((s) => !CONTACT.test(s), 'Leave out phone numbers and emails. You can share them once you both say yes.');
+const own = (what: string, max: number) => z.string().trim().max(max, `Keep ${what} under ${max} characters.`).refine((s) => !hasContact(s), 'Leave out phone numbers and emails. You can share them once you both say yes.');
 /** Blank means "don't use this". */
 const optional = (what: string) => own(what, 80).transform((s) => s || null).nullable();
 const Form = z.strictObject({
