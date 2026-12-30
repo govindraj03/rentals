@@ -25,6 +25,7 @@ Disallow: /owner
 Disallow: /visits
 Disallow: /messages
 Disallow: /roommates
+Disallow: /hub
 Disallow: /picks
 Disallow: /saved
 Disallow: /profile

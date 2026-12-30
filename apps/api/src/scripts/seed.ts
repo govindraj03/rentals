@@ -99,6 +99,8 @@ export async function seed(db: PrismaClient) {
   for (const [i, { name, areas, ...rest }] of looking.entries()) {
     const { id: userId } = await person(name, `roommate${i + 1}@demo.test`, `900000001${i}`, 'TENANT');
     await db.roommate.create({ data: { ...rest, areas: [...areas], userId, sameOnly: false, city: 'Bengaluru' } });
+    await db.hubProfile.create({ data: { userId, person: rest.person, sameOnly: false, city: 'Bengaluru', area: areas[0], company: rest.company, college: rest.college, homeState: i < 2 ? 'Karnataka' : 'Kerala' } });
+    if (i === 1) await db.hubEvent.create({ data: { hostId: userId, kind: 'SPORT', title: 'Morning badminton (demo)', about: 'A friendly game for all levels. Rackets are there.', city: 'Bengaluru', area: 'Nagavara', place: 'Demo Sports Hall, 1 Demo Road', startsAt: new Date(`${today(5)}T09:00:00+05:30`), spots: 6, sameOnly: false } });
   }
   await person('Demo Tenant', 'tenant@demo.test', '9000000004', 'TENANT');
 

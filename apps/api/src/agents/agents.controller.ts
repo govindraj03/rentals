@@ -15,12 +15,13 @@ type Read = { filters: Wish; missed: string[] };
 const Ask = z.strictObject({ text: text('what you want', 3, 300) });
 
 /**
- * RentTent's five built-in agents. Each has one job, keeps to it, and works on every request by itself, at the same time as the others.
+ * RentTent's six built-in agents. Each has one job, keeps to it, and works on every request by itself, at the same time as the others.
  *
  * - Reader (reader.ts) turns a person's own words into search filters.
  * - Suggester (suggester.ts) studies the homes, saves and visits in our database and suggests filters.
  * - Picker (picker.ts) chooses and explains homes for each tenant.
  * - Bed watcher (bed-watcher.ts) tells waiting tenants the moment a bed is free.
+ * - Connector (connector.ts) finds what people in the hub have in common, and where people like them live.
  * - Privacy guard (privacy-guard.ts) keeps phone numbers and emails out of what others can read.
  *
  * They are ordinary code with fixed rules, not a language model. Everything here is read and worked out by our own code. What people type is never sent anywhere. */

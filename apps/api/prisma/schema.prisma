@@ -73,6 +73,14 @@ enum ReportKind {
   REVIEW
   CHAT
   PERSON
+  EVENT
+}
+enum EventKind {
+  MEETUP
+  PARTY
+  SPORT
+  STUDY
+  TRIP
 }
 enum Person {
   WOMAN
@@ -118,6 +126,9 @@ model User {
   roommate   Roommate?
   wish       Wish?
   notFor     NotForMe[]
+  hub        HubProfile?
+  hosting    HubEvent[]
+  going      HubGuest[]
 }
 
 model Session {
@@ -421,6 +432,77 @@ model Match {
 
   @@index([fromId])
   @@index([toId])
+}
+
+/// What a tenant agreed to share in the hub. Nobody has one until they make it, and deleting it removes all of it.
+/// It holds the name of an area, never a position on a map.
+model HubProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  on        Boolean  @default(true)
+  /// When they said they are 18 or older and agreed to be shown to others.
+  agreedAt  DateTime @default(now())
+  person    Person
+  /// Show me only to people who chose the same as me above.
+  sameOnly  Boolean
+  city      String
+  area      String
+  /// When they last said this is their area.
+  areaAt    DateTime @default(now())
+  workArea  String?
+  company   String?
+  college   String?
+  homeState String?
+
+  @@index([on, city])
+}
+
+/// Two people in the hub: one asked to connect, or both agreed. A "no" is kept in Match, so it counts for roommates too.
+model HubLink {
+  key       String      @id
+  fromId    String
+  toId      String
+  status    MatchStatus
+  createdAt DateTime    @default(now())
+
+  @@index([fromId])
+  @@index([toId])
+}
+
+model HubEvent {
+  id          String    @id @default(cuid())
+  hostId      String
+  host        User      @relation(fields: [hostId], references: [id])
+  kind        EventKind
+  title       String
+  about       String
+  city        String
+  area        String
+  /// The exact place. Only the host and the guests they said yes to see it.
+  place       String
+  startsAt    DateTime
+  spots       Int
+  sameOnly    Boolean
+  cancelledAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  guests HubGuest[]
+
+  @@index([city, startsAt])
+  @@index([hostId])
+}
+
+model HubGuest {
+  id      String      @id @default(cuid())
+  eventId String
+  event   HubEvent    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User        @relation(fields: [userId], references: [id])
+  status  MatchStatus @default(ASKED)
+
+  @@unique([eventId, userId])
+  @@index([userId])
 }
 
 model Report {

@@ -15,12 +15,13 @@ type Them = Roommate & { user: { name: string; email: string } };
 const user = { select: { name: true, email: true } } as const;
 
 /** "Infosys Ltd." and "infosys ltd" are the same place. */
-const plain = (s: string | null) => (s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-const pair = (a: string, b: string) => [a, b].sort().join(':');
-const first = (name: string) => name.split(' ')[0];
+export const plain = (s: string | null) => (s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+export const pair = (a: string, b: string) => [a, b].sort().join(':');
+export const first = (name: string) => name.split(' ')[0];
 
+type Seen = Pick<Roommate, 'person' | 'sameOnly'>;
 /** Both choices must allow it, so nobody is shown to someone they left out. */
-const allowed = (a: Roommate, b: Roommate) => a.person === b.person || (!a.sameOnly && !b.sameOnly);
+export const allowed = (a: Seen, b: Seen) => a.person === b.person || (!a.sameOnly && !b.sameOnly);
 
 /** Why these two may suit each other, in words, so people can judge it for themselves. */
 export function compare(me: Roommate, them: Roommate) {

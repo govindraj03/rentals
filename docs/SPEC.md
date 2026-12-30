@@ -11,7 +11,7 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 | Role | Can do |
 |---|---|
 | Visitor | Search with filters or in their own words, and view approved PGs |
-| Tenant | Everything above, plus save and compare PGs, get homes picked for them, write to owners, find roommates, book visits, confirm move-in, review |
+| Tenant | Everything above, plus save and compare PGs, get homes picked for them, write to owners, find roommates, join the hub, book visits, confirm move-in, review |
 | Owner | Add PGs, upload licences and photos, set beds and prices, answer visit requests |
 | Admin | Check licences, approve or reject PGs, suspend users, see pilot numbers |
 
@@ -29,7 +29,7 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 2. Search results with filters
 3. PG details
 4. Sign up and log in
-5. Tenant: my visits, saved PGs, compare, homes picked for you, roommates
+5. Tenant: my visits, saved PGs, compare, homes picked for you, roommates, the hub (people and events)
 6. Owner: my PGs, add or edit PG, visit requests
 7. Admin: review queue, PG review, reports, users, pilot numbers
 8. Tenant and owner: messages, profile
@@ -49,6 +49,9 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 - **Chat:** the two people, the home it is about, messages, who has read what, who closed it
 - **Roommate:** tenant, on or off, gender, who may see them, city, areas, budget, moving date, food, smoking, hours, a few words, and company, college and hometown if they chose to use them
 - **Match:** the pair, who asked, and yes or no
+- **Hub details:** tenant, on or off, gender, who may see them, city and area they live in and when they said so, and company, area they work in, college and home state if they gave them
+- **Hub link:** the pair, who asked, and whether they are friends
+- **Hub event:** host, kind, title, text, city, area, exact place, time, places, who may see it, and the guests with yes or no
 - **Wish:** tenant, what they said they want, the filters read from it, and what couldn't be filtered
 - **Alert:** a tenant waiting for a bed at a full home. Used once, then removed
 - **Not for me:** a tenant and a home that shouldn't be picked for them
@@ -79,16 +82,23 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 - Roommate matching is for tenants who are 18 or older, and is off until they turn it on. Only people who are on can see each other. They can hide or delete it at any time.
 - People see a first name, areas (never an exact location), budget, habits and reasons. Someone's company, college or hometown is shown only to people who share their own. RentTent doesn't check them, and says so.
 - Two tenants can write to each other only after both say yes. After a no, neither sees the other again.
-- Friends join through an invite link. We don't read anyone's contacts, social media or phone location.
+- Friends join through an invite link. We don't read anyone's contacts or social media.
+- The hub is for tenants who are 18 or older. It works only after they agree to share their area and give their company or college, and each person decides for themselves. They can hide or leave at any time, and leaving deletes their details.
+- The hub can use the phone's location only when the person taps the button and the phone allows it. The phone works out the area by itself. The position is never sent, stored or shown, and nobody is followed: an area changes only when its owner changes it.
+- The hub shows someone only to people who share their company, college or home state, or who are friends. The rules on first names, "only the same" and details shared both ways are the same as for roommates. A no counts in both places. We don't check what people say about themselves, and say so.
+- The area map is our own drawing. No map company is used.
+- Anyone in the hub can host up to 3 events at a time. The host says yes or no to each guest, and only then does the guest see the exact place. RentTent takes no money for events. Guests are told when an event is cancelled.
+- People can report an event or a person. An admin can remove an event. Suspending someone ends their events.
 - Anyone can say what they want in their own words. Code built into the site reads it on our own server and turns it into the ordinary filters below, which the person can see and change. It says so when it can't read anything useful.
 - What people type, and their details, are never sent to an outside AI service. The site doesn't call this AI on screen.
 - Reading someone's words only sets filters. It never writes or changes facts about a home.
-- Five built-in agents live in `apps/api/src/agents`. Each has one job and works by itself, alongside the others:
+- Six built-in agents live in `apps/api/src/agents`. Each has one job and works by itself, alongside the others:
   - **Reader:** turns a person's own words into filters, and names what can't be filtered.
   - **Suggester:** studies the homes on the site and suggests filters. With few results it says what to give up and how many homes that brings. With many it says what to add, from what the homes have in common, how often homes are saved or visited (totals only, never who), and the tenant's own saved and visited homes. It never suggests giving up who can stay.
   - **Picker:** chooses homes for each tenant and says what fits and what doesn't.
   - **Bed watcher:** emails the tenants waiting for a home the moment a bed there is free. Full homes leave the free-bed list by themselves.
-  - **Privacy guard:** refuses phone numbers and emails in messages, visit notes, listings and reviews, and takes them out of what people ask for.
+  - **Connector:** compares what people in the hub chose to share, suggests who to meet and why, and shows which areas people like them live in.
+  - **Privacy guard:** refuses phone numbers and emails in messages, visit notes, listings, reviews and events, and takes them out of what people ask for.
 - They are fixed rules and counts over our own data, not a language model, so they don't chat and don't learn by themselves.
 - A pick must meet at least half of what was asked and cost at most half as much again. "Not for me" hides a home from picks, not from search, and can be undone.
 - Reviews don't show the tenant's name. AI companies' readers that say who they are get refused, and search engines are asked to leave everyone's own pages alone.

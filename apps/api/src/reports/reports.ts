@@ -6,27 +6,29 @@ import type { SessionUser } from '../auth/sessions';
 import { Limit } from '../common/limits';
 import { Db } from '../common/prisma';
 import { text, Valid } from '../common/validate';
+import { HubService } from '../hub/hub.service';
 import { MatchesService } from '../matches/matches.service';
 import { isPublic } from '../properties/rules';
 
-const Form = z.strictObject({ kind: z.enum(['HOME', 'REVIEW', 'CHAT', 'PERSON']), targetId: z.string().max(40), reason: text('what is wrong', 10, 500) });
+const Form = z.strictObject({ kind: z.enum(['HOME', 'REVIEW', 'CHAT', 'PERSON', 'EVENT']), targetId: z.string().max(40), reason: text('what is wrong', 10, 500) });
 type ReportInput = z.infer<typeof Form>;
 
-/** Anyone signed in can report a home, a review, a chat they are in or a person looking for a roommate. An admin reads every report and decides. */
+/** Anyone signed in can report a home, a review, a chat they are in, an event, or a person they can see in the hub or among roommates. An admin reads every report and decides. */
 @Injectable()
 export class ReportsService {
-  constructor(private readonly db: Db, private readonly matches: MatchesService) {}
+  constructor(private readonly db: Db, private readonly matches: MatchesService, private readonly hub: HubService) {}
 
   /** People can report only what they can see. */
   private async sees(me: SessionUser, { kind, targetId: id }: ReportInput) {
     if (kind === 'HOME') return this.db.property.count({ where: { id, ...isPublic() } });
     if (kind === 'CHAT') return this.db.chatMember.count({ where: { chatId: id, userId: me.id } });
+    if (kind === 'EVENT') return me.role === 'TENANT' && this.hub.seesEvent(me, id);
     return this.db.review.count({ where: { id, status: 'PUBLISHED', moveIn: { visit: { property: { OR: [isPublic(), { ownerId: me.id }] } } } } });
   }
 
   async add(me: SessionUser, body: ReportInput) {
     // A person is kept by user id, so deleting their roommate details doesn't hide who was reported.
-    const targetId = body.kind === 'PERSON' ? me.role === 'TENANT' && await this.matches.seen(me, body.targetId) : await this.sees(me, body) && body.targetId;
+    const targetId = body.kind === 'PERSON' ? me.role === 'TENANT' && (await this.matches.seen(me, body.targetId) ?? await this.hub.seen(me, body.targetId)) : await this.sees(me, body) && body.targetId;
     if (!targetId) throw new NotFoundException('That isn’t on RentTent any more.');
     try { await this.db.report.create({ data: { ...body, targetId, byId: me.id } }); } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException('You have already reported this. We’ll look at it.');
@@ -46,6 +48,9 @@ export class ReportsService {
       // The person who reports a chat is told that we will read this much of it. Nothing else shows an admin a private message.
       const messages = await this.db.message.findMany({ where: { chatId: r.targetId, createdAt: { lte: r.createdAt } }, orderBy: { createdAt: 'desc' }, take: 20, select: { id: true, text: true, createdAt: true, sender: { select: { name: true } } } });
       return { messages: messages.reverse() };
+    }
+    if (r.kind === 'EVENT') {
+      return { event: await this.db.hubEvent.findUnique({ where: { id: r.targetId }, select: { id: true, title: true, about: true, place: true, area: true, city: true, startsAt: true, cancelledAt: true, host: { select: { name: true, email: true } } } }) };
     }
     return { review: await this.db.review.findUnique({ where: { id: r.targetId }, select: { id: true, text: true, status: true, moveIn: { select: { visit: { select: { property: { select: { id: true, name: true } } } } } } } }) };
   }

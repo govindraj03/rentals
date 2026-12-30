@@ -38,7 +38,7 @@ Do not add Redis, microservices, GraphQL or another framework unless the founder
 10. No outside AI. Search in the person's own words and picks are read by the built-in agents in `apps/api/src/agents`, on our own server. Never send what people type, or any of their details, to an AI service, and never add a key or package for one.
 11. Reading someone's words only sets ordinary search filters. It never writes or changes facts about a home, and every reason shown for a pick comes from the listing.
 
-12. People's details are private. Only the admin sees everything. An owner sees a tenant's contact details only once a visit is confirmed, and visitors never see who saved, visited or reviewed a home.
+12. People's details are private. Only the admin sees everything. An owner sees a tenant's contact details only once a visit is confirmed, and visitors never see who saved, visited or reviewed a home. Roommates and the hub show a tenant to other tenants only after that tenant agrees, and never show an exact position.
 
 ## Security rules
 
@@ -69,4 +69,4 @@ Do not add Redis, microservices, GraphQL or another framework unless the founder
 
 ## Not in this version
 
-Online payments, deposits, credits, maps, and anything that uses an outside AI service. Do not build or stub these until the founder says yes. (Chat, roommate matching, search in the person's own words and picks were added in December 2026 at the founder's request.)
+Online payments, deposits, credits, street maps, live location, and anything that uses an outside AI service. Do not build or stub these until the founder says yes. (Chat, roommate matching, search in the person's own words, picks and the hub were added in December 2026 at the founder's request.)

@@ -4,6 +4,7 @@ import { For, SessionProvider } from './lib/session';
 import { LinkButton, Page } from './lib/ui';
 import { Emails, ForgotPassword, LogIn, ResetPassword, SignUp } from './pages/Accounts';
 import { Log, MoveIns, Numbers, Queue, Reports, Reviews, ReviewPg, Users } from './pages/admin/Admin';
+import { Hub } from './pages/Hub';
 import { ForOwners, Home } from './pages/Home';
 import { EditPg } from './pages/owner/EditPg';
 import { MyPgs, NewPg } from './pages/owner/MyPgs';
@@ -37,6 +38,8 @@ export function App() {
 
           <Route path="visits" element={<For role="TENANT"><Visits /></For>} />
           <Route path="roommates" element={<For role="TENANT"><Roommates /></For>} />
+          <Route path="hub" element={<For role="TENANT"><Hub /></For>} />
+          <Route path="hub/events" element={<For role="TENANT"><Hub events /></For>} />
           <Route path="picks" element={<For role="TENANT"><Picks /></For>} />
           <Route path="saved" element={<For role="TENANT"><Saved /></For>} />
 

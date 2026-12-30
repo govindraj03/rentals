@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma, PropertyStatus, ReviewStatus } from '@prisma/client';
 import { Db } from '../common/prisma';
+import { HubService } from '../hub/hub.service';
 import { allIn, CHECKLIST, isPublic, lockProperty, missing, requiredLicences } from '../properties/rules';
 import { VacancyService } from '../agents/bed-watcher';
 import { VisitsService } from '../visits/visits.service';
@@ -13,7 +14,7 @@ const BOTH = { confirmedByTenantAt: { not: null }, confirmedByOwnerAt: { not: nu
 
 @Injectable()
 export class AdminService {
-  constructor(private readonly db: Db, private readonly visits: VisitsService, private readonly vacancy: VacancyService) {}
+  constructor(private readonly db: Db, private readonly visits: VisitsService, private readonly vacancy: VacancyService, private readonly hub: HubService) {}
 
   private audit = (tx: Tx, actorId: string, action: string, entity: string, entityId: string, detail = '') =>
     tx.auditLog.create({ data: { actorId, action, entity, entityId, detail } });
@@ -108,8 +109,11 @@ export class AdminService {
       if (suspended) await tx.session.deleteMany({ where: { userId: id } });
       await this.audit(tx, adminId, suspended ? 'SUSPENDED' : 'RESTORED', 'User', id, reason);
     });
-    if (suspended) await this.visits.cancelUpcoming({ OR: [{ tenantId: id }, { property: { ownerId: id } }] });
-    else await this.vacancy.tellWaiting({ ownerId: id });
+    if (suspended) {
+      await this.visits.cancelUpcoming({ OR: [{ tenantId: id }, { property: { ownerId: id } }] });
+      await this.hub.cancelAll(id);
+    }
+    if (!suspended) await this.vacancy.tellWaiting({ ownerId: id });
     return { suspended };
   }
 
