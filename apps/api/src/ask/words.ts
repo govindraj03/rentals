@@ -81,7 +81,7 @@ const wantedAt = (s: string, words: string) => { const all = [...s.matchAll(word
 
 const FACILITIES: [string, string][] = [
   ['Wi-Fi', 'wi[ -]?fi|internet|broadband'], ['Washing machine', 'washing machine|laundry'], ['Power backup', 'power back[ -]?up|generator|inverter'], ['Housekeeping', 'house ?keeping|cleaning'], ['Lift', 'lift|elevator'],
-  ['Two-wheeler parking', '(?<!car |four[ -]wheeler |4[ -]wheeler )parking'], ['Common kitchen', '(?<!private |own |separate |attached |personal )kitchen'], ['Fridge', 'fridge|refrigerator'], ['Drinking water', 'drinking water|ro|water (?:purifier|filter)'], ['CCTV at entrance', 'cctv'], ['Study room', 'study room'], ['Gym corner', 'gym'],
+  ['Two-wheeler parking', '(?<!car |four[ -]wheeler |4[ -]wheeler )parking'], ['Common kitchen', '(?<!private |own |separate |attached |personal |veg )kitchen'], ['Fridge', 'fridge|refrigerator'], ['Drinking water', 'drinking water|ro|water (?:purifier|filter)'], ['CCTV at entrance', 'cctv'], ['Study room', 'study room'], ['Gym corner', 'gym'],
 ];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const MONTH = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
@@ -163,7 +163,7 @@ export function readWords(input: string): Wish {
 
   const bed = '(?:beds?|berths?|rooms?|seats?|pgs?|hostels?|flats?|homes?|place|sharing|accommodation|anything|something)';
   const ready = wants("(?<!(?:visit|call|see|come|living|staying|living here|stay|live) )(?:right now|now|today)|abhi|aaj(?: se)?|turant|immediate(?:ly)?|right away|asap|urgent(?:ly)?|ready to move");
-  const vacant = wants(`vacan(?:t|cy|cies)|vacent|kha{1,2}li|empty|(?<!rent[ -])free ${bed}|${bed} (?:is |are |hai )?free|${bed} (?:is |are |still |currently |right now )?(?:available|avail|avl)|(?:available|avl) ${bed}|availability`);
+  const vacant = wants(`vacc?an(?:t|cy|cies)|vacent|kha{1,2}li|empty|(?<!rent[ -])free ${bed}|${bed} (?:is |are |hai )?free|${bed} (?:is |are |still |currently |right now )?(?:available|avail|avl)|(?:available|avl) ${bed}|availability`);
   // "Available from 15 January" is about that day, not today.
   if (ready || (vacant && !wish.by)) wish.available = '1';
   return wish;
@@ -187,9 +187,11 @@ export function readWords(input: string): Wish {
       const on = [MONTHS.indexOf((m[2] ?? m[4]).slice(0, 3)) + 1, Number(m[1] ?? m[5])] as const, y = m[3] ?? m[6];
       add(m, y ? iso(Number(y), ...on) : coming(...on));
     }
+    // "1/2" alone could be anything. "From 1/2" is 1 February.
+    for (const m of s.matchAll(/(?<=(?<!\p{L})(?:from|on|by|date)[ :]+)(\d{1,2})\/(\d{1,2})(?![\d/]| ?(?:sharing|seater|bhk))/gu)) if (Number(m[2]) >= 1 && Number(m[2]) <= 12) add(m, coming(Number(m[2]), Number(m[1])));
     // Only a month: any day in it will do.
-    for (const m of s.matchAll(word(`(?:from|in|by|around|mid|early|end of|starting|this|coming|for) (${MONTH})(?: (20\\d{2}))?`))) {
-      const on = MONTHS.indexOf(m[1].slice(0, 3)) + 1;
+    for (const m of s.matchAll(word(`(?:from|in|by|around|mid|early|end of|start of|starting|this|coming|for) (${MONTH})(?: (20\\d{2}))?|(${MONTH}) (?:end|onwards)`))) {
+      const on = MONTHS.indexOf((m[1] ?? m[3]).slice(0, 3)) + 1;
       add(m, lastOf(m[2] ? Number(m[2]) : on < month ? year + 1 : year, on));
     }
     const sunday = (7 - new Date(now).getUTCDay()) % 7;
@@ -246,6 +248,8 @@ export function readWords(input: string): Wish {
     const name = (words: string[], placed: boolean) => {
       const named = words.filter((w) => !['the', 'a', 'an', 'my', 'our', 'to', 'of', 'mere', 'meri'].includes(w));
       const said = placed ? named.filter((w) => !NAMELESS.has(w) || ['university', 'mall', 'college', 'hospital', 'tech', 'park', 'school'].includes(w)) : named;
+      // The listing may say only "Infosys", and every word has to match.
+      while (said.length > 1 && ['campus', 'office', 'road', 'side', 'area', 'gate', 'metro', 'station', 'branch'].includes(said.at(-1)!)) said.pop();
       return said.some((w) => w.length > 2 && !NAMELESS.has(w)) ? said.join(' ').slice(0, 60) : undefined;
     };
     for (const m of s.matchAll(/(?<!\p{L})(?:near(?: to)?|nr\.?|close to|next to|opposite(?: to)?|opp\.?|beside|behind|around|walking distance (?:to|from)|\d ?(?:kms?|m|mins?|minutes?)(?: away| walk| drive)? (?:of|from)) /gu)) {
@@ -302,7 +306,7 @@ export function readWords(input: string): Wish {
     const CUR = '(?:(?:₹|rs\\.?|inr) ?)?', NUM = '(\\d{1,3}(?:,\\d{2,3})+|\\d+(?:\\.\\d{1,2})?)', UNIT = `(?: ?(${THOUSAND}|lakhs?|lacs?)(?!\\p{L}))?`, END = '(?![\\d%]|\\p{L}|[.,]\\d)';
     const MONEY = `${CUR}${NUM}${UNIT}(?: ?(?:/-|rs|rupees|inr|bucks)(?!\\p{L}))?${END}`;
     const START = '(?<![\\p{L}\\d.,/:#])';
-    const NOT_MONEY = /^ ?-?(?:kms?|kilomet\p{L}*|m|mtrs?|met(?:er|re)s?|mins?|minutes?|hrs?|hours?|days?|weeks?|months|years?|yrs?|people|persons?|sq|sqft|ft|feet|steps|am|pm|star|floor|mbps|gb|wheeler|homes|rooms|beds|batch|girls|boys)(?!\p{L})/u;
+    const NOT_MONEY = /^ ?-?(?:kms?|kilomet\p{L}*|m|mtrs?|met(?:er|re)s?|mins?|minutes?|hrs?|hours?|days?|weeks?|months|years?|yrs?|people|persons?|sq|sqft|ft|feet|steps|star|floor|mbps|gb|wheeler|homes|rooms|beds|batch|girls|boys)(?!\p{L})/u;
     const TALK = '(?:of|is|are|be|should|hai|=|:|-|about|the|my|rent|price|budget|only|upto|up to|under|below|within|max|maximum|around|approx|monthly|per month|less than|more than|not|no|amount|money|to|rs|inr)';
     const OTHER = 'deposits?|advance|security|brokerage|token|refundable|salary|stipend|income|ctc|lpa|package|earn(?:ing)?|maintenance|currently paying|already paying|paying now|booking';
     const otherBefore = new RegExp(`(?<!\\p{L})(${OTHER})(?:[ .]+${TALK}){0,5}[ .:=-]*$`, 'u'), none = new RegExp(`(?<!\\p{L})(?:no|zero|without|0|nil) (?:security |refundable )?(?:deposits?|advance|brokerage|maintenance)[ .:-]*$`, 'u');
@@ -320,7 +324,7 @@ export function readWords(input: string): Wish {
     const plainEnd = (after: string) => /^ ?(?:$|[;,.!?)/]|(?:per|a|pm|monthly|only|for|in|near|with|ac|and|or|but|single|tak|max|budget|ke|rs|range|month|me|mein|se)(?!\p{L}))/u.test(after);
     const skip = (at: number, to: number) => {
       const before = s.slice(Math.max(0, at - 60), at), after = s.slice(to, to + 40);
-      return NOT_MONEY.test(after) || otherAfter.test(after) || (otherBefore.test(before) && !none.test(before)) || /(?<!\p{L})(?:no\.|number|call(?: me)?(?: at| on)?|phone|mobile|contact|whatsapp|age|flat no|room no|house no|currently pay)[ :]*$/u.test(before);
+      return NOT_MONEY.test(after) || (/^ ?[ap]m(?!\p{L})/u.test(after) && /(?<!\d)\d{1,2}$/.test(s.slice(at, to))) || otherAfter.test(after) || (otherBefore.test(before) && !none.test(before)) || /(?<!\p{L})(?:no\.|number|call(?: me)?(?: at| on)?|phone|mobile|contact|whatsapp|age|flat no|room no|house no|currently pay)[ :]*$/u.test(before);
     };
 
     for (const m of s.matchAll(new RegExp(`${START}${MONEY} ?(-|to|se|and)(?= |\\d|₹|rs) ?${MONEY}`, 'gu'))) {
@@ -366,11 +370,11 @@ const NEAR = '(?:near(?:by)?(?: to)?|close to|next to|walking distance (?:to|fro
 const OTHER_WISHES: [label: string, words: string, own?: true][] = [
   ['Balcony', 'balcony|balconies'], ['Attached bathroom', '(?:attached|private|own|separate|personal) (?:bath ?rooms?|wash ?rooms?|toilets?|baths?)|(?:bath ?room|wash ?room|toilet) attached'],
   ['Near the metro', `${NEAR}(?:metro|subway)(?: station)?|metro (?:station )?(?:ke |k )?(?:paas|pass|near(?:by)?|nazdeek)`], ['Near a bus stop', `${NEAR}bus (?:stop|stand|depot)|bus (?:stop|stand) (?:ke |k )?(?:paas|pass|near(?:by)?)`], ['Near a railway station', `${NEAR}(?:railway|train|local)(?: station)?`],
-  ['Pets allowed', "pets?(?:[ -]?friendly| allowed| ok(?:ay)?| welcome)?|(?:with|have) (?:my |a )?(?:dog|cat)|dog|cat"], ['Quiet place', 'quiet|peaceful|calm|shaant|shant|noise[ -]?free|silent'], ['No curfew', '(?:no|without|bina)(?: any)? (?:curfew|time (?:limit|restrictions?)|gate (?:timing|closing)s?|timing restrictions?)|24 ?(?:x|/|\\*) ?7 (?:entry|access)|late (?:night )?entry', true],
+  ['Pets allowed', "pets?(?:[ -]?friendly| allowed| ok(?:ay)?| welcome)?|(?:with|have) (?:my |a )?(?:dog|cat)|dog"], ['Quiet place', 'quiet|peaceful|calm|shaant|shant|noise[ -]?free|silent'], ['No curfew', '(?:no|without|bina)(?: any)? (?:curfew|time (?:limit|restrictions?)|gate (?:timing|closing)s?|timing restrictions?)|24 ?(?:x|/|\\*) ?7 (?:entry|access)|late (?:night )?entry', true],
   ['Couples allowed', '(?:un)?married couples?|couples?(?:[ -]?friendly| allowed)?'], ['Suits a family', '(?:for|with) (?:a |my |small )?family|family[ -]friendly'], ['Visitors allowed', '(?:visitors?|guests?|friends|parents) (?:are )?allowed'],
   ['Car parking', '(?:car|four[ -]wheeler|4[ -]wheeler) parking|parking for (?:my |a )?car'], ['No smoking', '(?:no|non)[ -]smok(?:ing|ers?)', true], ['Smoking allowed', 'smoking (?:is )?(?:allowed|ok(?:ay)?)|smoker[ -]friendly'],
   ['No deposit', '(?:no|zero|without|bina) (?:security )?(?:deposit|advance)', true], ['Low deposit', '(?:low|less|small|kam) (?:security )?(?:deposit|advance)'], ['No brokerage', '(?:no|zero|without|bina) (?:brokerage|brokers?)', true],
-  ['Food included', '(?:with|includ(?:ing|es)|incl\\.?) (?:good |home |homely |tasty )?(?:food|meals?)|(?:food|meals?) (?:is |are )?included|(?:good|homely|home[ -]?(?:cooked|made)|tasty) (?:food|meals?)|(?:khan[ae]|food) (?:ke |k )?sa(?:a)?th'], ['Jain food', 'jain food|jain'], ['Cooking allowed', 'cooking (?:is )?allowed|self[ -]cooking'],
+  ['Food included', '(?:with|includ(?:ing|es)|incl\\.?) (?:good |home |homely |tasty )?(?:food|meals?)|(?:food|meals?|khana) (?:is |are |bhi )?included|(?:good|homely|home[ -]?(?:cooked|made)|tasty) (?:food|meals?)|(?:khan[ae]|food) (?:ke |k )?sa(?:a)?th'], ['Jain food', 'jain food|jain'], ['Cooking allowed', 'cooking (?:is )?allowed|self[ -]cooking'],
   ['Hot water', 'hot water|geyser|gizer|geezer'], ['Water all day', '24 ?(?:x ?7|/7|hours?|hrs?) water'], ['Sunlight', 'sun ?light|sunny|natural light|airy|ventilat(?:ed|ion)'], ['Desk', 'desk|study table|work table'], ['Wardrobe', 'wardrobe|cupboard|almirah|almari'], ['TV', 'tv|television'],
   ['Security guard', '(?:security )?guards?|watchman|24 ?(?:x ?7|/7) security'], ['Safe area', 'safe|safety'], ['Clean place', 'clean|neat|hygien(?:e|ic)|saaf'], ['Swimming pool', '(?:swimming )?pool'], ['Garden or terrace', 'garden|terrace'], ['Ground floor', 'ground floor'],
   ['Short stay', 'short[ -]?(?:term|stay)|temporary'], ['Studio', 'studio|1 ?rk'], ['Four or more bedrooms', '[4-9] ?bhk'], ['Wheelchair access', 'wheel ?chair'],
