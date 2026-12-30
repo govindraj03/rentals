@@ -142,7 +142,7 @@ function Detail({ pg, reload }: { pg: Pg; reload: () => void }) {
         </div>
 
         <aside className="hidden lg:block"><div className="sticky top-6 grid gap-3 rounded-[32px] bg-yellow p-6">
-          <p className="font-semibold">{roomName(room)}</p><Price paise={room.allInPaise} /><p><Beds free={room.availableBeds} next={room.freeOn[0]} /></p>{book}{tell}{keep}
+          <p className="font-semibold">{roomName(room)}</p><Price paise={room.allInPaise} /><p className="[&_.text-brick]:text-ink"><Beds free={room.availableBeds} next={room.freeOn[0]} /></p>{book}{tell}{keep}
         </div></aside>
       </div>
       <div className="mt-2 grid gap-3 px-4 lg:hidden">{anyFree && tell}{keep}</div>
