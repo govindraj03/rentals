@@ -30,10 +30,12 @@ services:
         value: ../web/dist
       - key: CLIENT_IP_HEADER
         value: cf-connecting-ip
-      # Render asks you for these two. They are never stored in this file.
+      # Render asks you for these three. They are never stored in this file.
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM
+        sync: false
+      - key: ANTHROPIC_API_KEY # Optional. Turns on AI search, which is paid.
         sync: false
 databases:
   - name: renttent-db

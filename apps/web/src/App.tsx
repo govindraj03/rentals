@@ -11,6 +11,7 @@ import { Conversation, Messages } from './pages/Messages';
 import { Compare } from './pages/Compare';
 import { PgPage } from './pages/PgPage';
 import { Profile } from './pages/Profile';
+import { Picks } from './pages/Picks';
 import { Roommates } from './pages/Roommates';
 import { Search } from './pages/Search';
 import { Saved, Visits } from './pages/Visits';
@@ -36,6 +37,7 @@ export function App() {
 
           <Route path="visits" element={<For role="TENANT"><Visits /></For>} />
           <Route path="roommates" element={<For role="TENANT"><Roommates /></For>} />
+          <Route path="picks" element={<For role="TENANT"><Picks /></For>} />
           <Route path="saved" element={<For role="TENANT"><Saved /></For>} />
 
           <Route path="owner" element={<For role="OWNER"><MyPgs /></For>} />

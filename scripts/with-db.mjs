@@ -1,6 +1,6 @@
 // Runs a command with a local PostgreSQL available, then stops the database.
 //   node scripts/with-db.mjs "<command>"          uses the development database
-//   node scripts/with-db.mjs --test "<command>"   uses a fresh test database
+//   node scripts/with-db.mjs --test "<command>"   uses a fresh test database (TEST_DB names another one, so two runs can go side by side)
 // If DATABASE_URL already points at another server, that server is used instead.
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -26,11 +26,14 @@ if (!testing) process.loadEnvFile(envFile);
 const PORT = 5433;
 const LOCAL = `postgresql://renttent:renttent@localhost:${PORT}/renttent`;
 const env = { ...process.env };
+const TEST_DB = env.TEST_DB || 'renttent_test';
+// This name is dropped and made again, so it must never be the real database.
+if (testing && !/^renttent_test\w*$/.test(TEST_DB)) throw new Error('TEST_DB must start with renttent_test.');
 env.DATABASE_URL ||= LOCAL;
 if (testing) {
   env.STORAGE_DIR = join(root, '.local/test-files');
   const url = new URL(env.DATABASE_URL);
-  url.pathname = '/renttent_test';
+  url.pathname = `/${TEST_DB}`;
   env.DATABASE_URL = url.href;
   env.NODE_ENV = 'test';
 }
@@ -59,7 +62,7 @@ if (new URL(env.DATABASE_URL).port === String(PORT)) {
   }
   const client = pg.getPgClient();
   await client.connect();
-  const name = testing ? 'renttent_test' : 'renttent';
+  const name = testing ? TEST_DB : 'renttent';
   if (testing) await client.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
   const { rowCount } = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [name]);
   if (!rowCount) await client.query(`CREATE DATABASE ${name}`);

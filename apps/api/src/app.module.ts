@@ -4,6 +4,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminController } from './admin/admin.controller';
 import { AdminService } from './admin/admin.service';
 import { AccessGuard } from './auth/access';
+import { AskController, AskService } from './ask/ask';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
 import { Sessions } from './auth/sessions';
@@ -34,10 +35,10 @@ import { VisitsService } from './visits/visits.service';
       skipIf: () => !limits.on,
     }),
   ],
-  controllers: [HealthController, LiveController, AuthController, OwnerController, FilesController, PublicController, VisitsController, ChatsController, MatchesController, ReportsController, AdminController],
+  controllers: [HealthController, LiveController, AuthController, OwnerController, FilesController, PublicController, AskController, VisitsController, ChatsController, MatchesController, ReportsController, AdminController],
   providers: [
     Live, { provide: APP_INTERCEPTOR, useExisting: Live },
-    Sessions, AuthService, OwnerService, PublicService, VisitsService, ChatsService, MatchesService, ReportsService, AdminService,
+    Sessions, AuthService, OwnerService, PublicService, AskService, VisitsService, ChatsService, MatchesService, ReportsService, AdminService,
     { provide: APP_GUARD, useClass: ThrottlerGuard }, { provide: APP_GUARD, useClass: AccessGuard },
   ],
 })

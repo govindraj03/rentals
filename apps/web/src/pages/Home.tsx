@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useGet } from '../lib/api';
+import { Ask } from '../lib/Ask';
 import { CITIES } from '../lib/cities';
 import { photoUrl, rupees } from '../lib/format';
 import { Cards } from '../lib/pg';
+import { useSession } from '../lib/session';
 import type { PgCard } from '../lib/types';
 import { Button, Empty, Failed, LinkButton, Loading, onSubmit, Select, useTitle } from '../lib/ui';
+import { type MyPicks, PickCards } from './Picks';
 
 export const BUDGETS = [7000, 9000, 11000, 13000, 15000, 18000, 22000];
 
@@ -21,6 +24,9 @@ export function Home() {
   useTitle('Find a home you can trust');
   const navigate = useNavigate();
   const { data, error, reload } = useGet<PgCard[]>('/properties?available=1', true);
+  const { user } = useSession();
+  const { data: mine } = useGet<MyPicks>(user?.role === 'TENANT' ? '/picks' : null, true);
+  const picks = user?.role === 'TENANT' ? mine?.picks.slice(0, 3) ?? [] : [];
   const [city, setCity] = useState('');
   const [tall, short] = data ?? [];
   return (
@@ -39,7 +45,13 @@ export function Home() {
           <Select bar label="Most you’ll pay a month" name="max"><option value="">Any price</option>{BUDGETS.map((b) => <option key={b} value={b}>{rupees(b * 100)}</option>)}</Select>
           <Button type="submit">Find a home</Button>
         </form>
+        <Ask className="mt-4" />
       </section>
+
+      {picks.length > 0 && <section className="mx-auto max-w-6xl px-4 pt-14 md:px-6 md:pt-24">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><h2>Picked for you</h2><LinkButton look="line" to="/picks">See all your picks</LinkButton></div>
+        <PickCards picks={picks} />
+      </section>}
 
       <section className="mx-auto max-w-6xl px-4 pt-14 pb-12 md:px-6 md:pt-24 md:pb-20">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><h2>Homes with free beds</h2><LinkButton look="line" to="/search">See all homes</LinkButton></div>

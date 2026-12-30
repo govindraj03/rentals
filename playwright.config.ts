@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
 
 const chromium = '/opt/pw-browsers/chromium';
-const url = 'http://localhost:3100';
+const port = process.env.E2E_PORT || '3100';
+const url = `http://localhost:${port}`;
 export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
@@ -18,7 +19,7 @@ export default defineConfig({
   webServer: {
     command: 'node dist/scripts/seed.js && node dist/main.js',
     cwd: 'apps/api',
-    env: { ...process.env as Record<string, string>, PORT: '3100', WEB_ORIGIN: url, WEB_DIST: '../web/dist' },
+    env: { ...process.env as Record<string, string>, PORT: port, WEB_ORIGIN: url, WEB_DIST: '../web/dist', ANTHROPIC_API_KEY: '' },
     url: `${url}/api/health`,
   },
 });

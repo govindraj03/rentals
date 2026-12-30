@@ -4,33 +4,12 @@ import { z } from 'zod';
 import { Me, Only, Public } from '../auth/access';
 import type { SessionUser } from '../auth/sessions';
 import { Db } from '../common/prisma';
-import { isoDate, isoDay, today, Valid } from '../common/validate';
-import { CITIES } from './cities';
+import { isoDay, today, Valid } from '../common/validate';
+import { Filters, type FiltersInput } from './filters';
+import { fit } from './fit';
 import { allIn, isPublic } from './rules';
 
-const flag = z.literal('1').optional();
 const Compare = z.strictObject({ ids: z.string().max(200).transform((s) => [...new Set(s.split(',').filter(Boolean))]).refine((l) => l.length > 0 && l.length <= 3, 'Compare up to 3 homes.') });
-const Filters = z.strictObject({
-  city: z.enum(Object.keys(CITIES)).optional(),
-  locality: z.enum(Object.values(CITIES).flatMap((c) => c.areas)).optional(),
-  /** Highest all-in monthly price, in rupees. */
-  max: z.coerce.number().int().min(1).max(500_000).optional(),
-  sharing: z.coerce.number().int().min(1).max(4).optional(),
-  gender: z.enum(['MEN', 'WOMEN', 'COLIVING']).optional(),
-  food: z.enum(['NONE', 'VEG', 'BOTH']).optional(),
-  ac: flag, available: flag,
-  /** Lowest all-in monthly price, in rupees. */
-  min: z.coerce.number().int().min(1).max(500_000).optional(),
-  kind: z.enum(['PG', 'HOSTEL', 'BHK1', 'BHK2', 'BHK3', 'HOUSE']).optional(),
-  furnishing: z.enum(['FULL', 'SEMI', 'NONE']).optional(),
-  /** Facilities, separated by commas. The home must have all of them. */
-  has: z.string().max(300).transform((s) => s.split(',').filter(Boolean)).optional(),
-  /** The day someone wants to move in. Beds that will be free by then count. */
-  by: isoDate('the date').optional(),
-  /** Words from the name, address, PIN code or nearby places. */
-  q: z.string().trim().max(80).optional(),
-});
-type FiltersInput = z.infer<typeof Filters>;
 
 // Only fields a visitor may see. Owner contact details are never selected here.
 const card = {
@@ -47,6 +26,9 @@ const priced = (p: Row) => p.rooms.map(({ openings, ...r }) => ({
   ...r, allInPaise: allIn(r, p.charges),
   freeOn: openings.map((o) => isoDay(o.freeOn)).filter((d) => d >= today()).slice(0, r.totalBeds - r.availableBeds),
 })).sort((a, b) => a.allInPaise - b.allInPaise);
+
+/** Everything the word search looks through. */
+const searchable = (p: Row) => [p.name, p.address, p.locality, p.city, p.pinCode, ...p.nearby].join(' ').toLowerCase();
 
 /** A home matches when one room type meets every filter. That room is the one the card shows. */
 function toCard(p: Row, f: FiltersInput = {}) {
@@ -67,9 +49,22 @@ export class PublicService {
     // Prices are worked out here, not in the database. Fine for a pilot; move to SQL past about a thousand homes.
     const rows = await this.db.property.findMany({ where: { ...isPublic(), city: f.city, locality: f.locality, genderType: f.gender, food: f.food, kind: f.kind, furnishing: f.furnishing, ...(f.has && { amenities: { hasEvery: f.has } }) }, select: card });
     const words = f.q?.toLowerCase().split(/[\s,]+/).filter(Boolean) ?? [];
-    const says = (p: Row) => { const all = [p.name, p.address, p.locality, p.city, p.pinCode, ...p.nearby].join(' ').toLowerCase(); return words.every((w) => all.includes(w)); };
+    const says = (p: Row) => { const all = searchable(p); return words.every((w) => all.includes(w)); };
     return rows.filter(says).flatMap((p) => toCard(p, f) ?? [])
       .sort((a, b) => Number(b.room.availableBeds > 0) - Number(a.room.availableBeds > 0) || a.room.allInPaise - b.room.allInPaise);
+  }
+
+  /** Homes that suit what a tenant said, best first. A home that misses something is still shown, and says what. */
+  async picks(f: FiltersInput) {
+    // Another city, or a home that wouldn't accept them, is no use however well the rest fits.
+    const not = f.gender === 'WOMEN' ? 'MEN' as const : f.gender === 'MEN' ? 'WOMEN' as const : undefined;
+    const rows = await this.db.property.findMany({ where: { ...isPublic(), city: f.city, ...(not && { genderType: { not } }) }, select: { ...card, amenities: true } });
+    return rows.flatMap((p) => {
+      const all = searchable(p);
+      const rooms = priced(p).map((room) => ({ room, ...fit({ ...p, all }, room, f) })).sort((a, b) => b.score - a.score || a.room.allInPaise - b.room.allInPaise);
+      const base = toCard(p);
+      return base && rooms[0].good.length ? [{ ...rooms[0], card: { ...base, room: rooms[0].room } }] : [];
+    }).sort((a, b) => b.score - a.score || a.room.allInPaise - b.room.allInPaise).slice(0, 12).map(({ card: c, good, off }) => ({ card: c, good, off }));
   }
 
   async get(id: string) {

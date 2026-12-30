@@ -380,6 +380,36 @@ test('two tenants find each other as roommates and both say yes before they can 
   await expect(asha.getByRole('heading', { name: 'Find a roommate' })).toBeVisible();
 });
 
+test('someone says what they want, sees it as filters, and keeps homes picked for them', async ({ page }, info) => {
+  await signUp(page, '/signup', `Picks ${info.project.name}${Date.now()}`, '9866666666');
+  await page.goto('/');
+  const box = page.getByLabel('Say what you want in your own words');
+  await box.fill('hello');
+  await page.getByRole('button', { name: 'Find it for me' }).click();
+  await expect(page.getByText('We couldn’t find a city').first()).toBeVisible();
+  await good(page);
+  await box.fill('three sharing in Nagavara under 13,000 with wifi');
+  await page.getByRole('button', { name: 'Find it for me' }).click();
+  await expect(page).toHaveURL(/locality=Nagavara/);
+  await expect(page.getByLabel('Locality')).toHaveValue('Nagavara');
+  // No key is set here, so the page must not claim that AI read it.
+  await expect(page.getByText('We set the filters from the words we knew.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Demo: Rain Tree House' })).toBeVisible();
+  await good(page);
+  await page.getByRole('link', { name: 'Keep picking homes like this for me' }).click();
+  await good(page);
+  await page.getByRole('button', { name: 'Pick homes for me' }).click();
+  const first = page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Demo: Rain Tree House' }) });
+  await expect(first.getByText('In Nagavara', { exact: true })).toBeVisible();
+  await good(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Picked for you' })).toBeVisible();
+  await good(page);
+  await page.goto('/picks');
+  await page.getByRole('button', { name: 'Delete this' }).click();
+  await expect(page.getByRole('button', { name: 'Pick homes for me' })).toBeVisible();
+});
+
 test('people are kept out of pages that aren’t theirs', async ({ page }) => {
   await page.goto('/admin/users');
   await expect(page).toHaveURL('/login');

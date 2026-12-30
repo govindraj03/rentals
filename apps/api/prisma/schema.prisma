@@ -115,6 +115,7 @@ model User {
   chats      ChatMember[]
   messages   Message[]
   roommate   Roommate?
+  wish       Wish?
 }
 
 model Session {
@@ -353,6 +354,18 @@ model Message {
   createdAt DateTime @default(now())
 
   @@index([chatId, createdAt])
+}
+
+/// What a tenant told us they want, so the site can pick homes for them. They can delete it at any time.
+model Wish {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String
+  /// The same as the search page's filters
+  filters   Json
+  missed    String[]
+  byAi      Boolean
+  updatedAt DateTime @updatedAt
 }
 
 /// What a tenant chose to share so others can find them. Nobody has one until they make it, and deleting it removes all of it.
