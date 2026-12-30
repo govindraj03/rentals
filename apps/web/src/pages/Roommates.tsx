@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { api, useGet } from '../lib/api';
 import { CITIES } from '../lib/cities';
@@ -39,9 +39,9 @@ function Details({ mine, onDone, onCancel }: { mine: Mine | null; onDone: () => 
       <Choice label="I am a" name="person" options={[['WOMAN', 'Woman'], ['MAN', 'Man'], ['OTHER', 'Another gender']]} value={f.person} onChange={(person: Who) => setF({ ...f, person })} error={fields.person} />
       <Choice label="Show me to" name="sameOnly" options={[['yes', 'Only people who chose the same'], ['no', 'Everyone']]} value={yesNo(f.sameOnly)} onChange={(v) => setF({ ...f, sameOnly: v === 'yes' })} />
       <Select label="City" value={f.city} error={fields.city} onChange={(e) => setF({ ...f, city: e.target.value, areas: [] })}><option value="">Choose one</option>{Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}</Select>
-      {f.city && <fieldset><legend className="mb-1.5 font-medium">Areas you like, up to 5</legend><div className="grid grid-cols-2 gap-x-6 sm:grid-cols-3">{CITIES[f.city].areas.map((a) => (
-        <Check key={a} label={a} checked={f.areas.includes(a)} disabled={f.areas.length === 5 && !f.areas.includes(a)} onChange={(e) => setF({ ...f, areas: e.target.checked ? [...f.areas, a] : f.areas.filter((x) => x !== a) })} />))}</div>
-        {fields.areas && <p className="font-semibold text-brick">{fields.areas}</p>}</fieldset>}
+      {f.city && <fieldset aria-describedby={fields.areas && 'areas-error'}><legend className="mb-1.5 font-medium">Areas you like, up to 5</legend><div className="grid grid-cols-2 gap-x-6 sm:grid-cols-3">{CITIES[f.city].areas.map((a) => (
+        <Check key={a} label={a} data-wrong={fields.areas && ''} checked={f.areas.includes(a)} disabled={f.areas.length === 5 && !f.areas.includes(a)} onChange={(e) => setF({ ...f, areas: e.target.checked ? [...f.areas, a] : f.areas.filter((x) => x !== a) })} />))}</div>
+        {fields.areas && <p id="areas-error" className="font-semibold text-brick">{fields.areas}</p>}</fieldset>}
       <div className="grid gap-6 sm:grid-cols-2">
         <Field label="Most you’ll pay a month (₹)" inputMode="decimal" value={f.budget} onChange={(e) => setF({ ...f, budget: e.target.value })} error={fields.budgetPaise} />
         <Field label="Moving by (optional)" type="date" min={today()} max={today(365)} value={f.moveBy} onChange={(e) => setF({ ...f, moveBy: e.target.value })} error={fields.moveBy} />
@@ -56,8 +56,8 @@ function Details({ mine, onDone, onCancel }: { mine: Mine | null; onDone: () => 
         {PERSONAL.map(([k, label, ask]) => <div key={k}><Check label={ask} checked={f[k] !== null} onChange={(e) => setF({ ...f, [k]: e.target.checked ? '' : null })} />
           {f[k] !== null && <Field label={label} maxLength={80} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} error={fields[k]} />}</div>)}
       </fieldset>
-      <div><Check label="I’m 18 or older, and I agree to show these details to other tenants who are looking" checked={f.adult} onChange={(e) => setF({ ...f, adult: e.target.checked })} />{fields.adult && <p className="font-semibold text-brick">{fields.adult}</p>}</div>
-      {error && <Note tone="bad">{Object.keys(fields).length ? `Check the highlighted answers. ${error}` : error}</Note>}
+      <div><Check label="I’m 18 or older, and I agree to show these details to other tenants who are looking" aria-invalid={fields.adult ? true : undefined} aria-describedby={fields.adult && 'adult-error'} checked={f.adult} onChange={(e) => setF({ ...f, adult: e.target.checked })} />{fields.adult && <p id="adult-error" className="font-semibold text-brick">{fields.adult}</p>}</div>
+      {error && <Note tone="bad">{Object.keys(fields).length ? 'Some answers need fixing. They are marked in red.' : error}</Note>}
       <div className="flex flex-wrap gap-3"><Button type="submit" disabled={busy}>{mine ? 'Save' : 'Start looking'}</Button>{onCancel && <Button look="line" onClick={onCancel}>Cancel</Button>}</div>
     </form>
   );
@@ -81,8 +81,8 @@ function PersonItem({ p, reload }: { p: PersonCard; reload: () => void }) {
       {error && <Note tone="bad" className="mt-3">{error}</Note>}
       <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-4">
         {p.state !== 'asked' && <Button disabled={busy} onClick={() => answer(true)}>{p.state === 'asksMe' ? 'Yes, let’s talk' : `Ask ${p.name} to talk`}</Button>}
-        <TextButton disabled={busy} onClick={() => answer(false)}>Don’t show again</TextButton>
-        <Report kind="PERSON" id={p.id} label="Report" title={`Report ${p.name}`} />
+        <TextButton disabled={busy} aria-label={`Don’t show again: ${p.name}`} onClick={() => answer(false)}>Don’t show again</TextButton>
+        <Report kind="PERSON" id={p.id} label={`Report ${p.name}`} title={`Report ${p.name}`} />
       </div>
     </li>
   );
@@ -92,7 +92,7 @@ function People({ mine, invite }: { mine: Mine; invite: string | null }) {
   const { data, error, reload } = useGet<{ people: PersonCard[]; invited: PersonCard | null }>(`/roommates${invite ? `?${new URLSearchParams({ with: invite })}` : ''}`, true);
   const [only, setOnly] = useState<Same | ''>('');
   if (error) return <Failed error={error} retry={reload} />;
-  if (!data) return <Loading what="Finding people" />;
+  if (!data) return <Loading inPage what="Finding people" />;
   const shown = data.people.filter((p) => !only || p.same.includes(only));
   const kinds = PERSONAL.filter(([k]) => mine[k]);
   return (
@@ -101,7 +101,7 @@ function People({ mine, invite }: { mine: Mine; invite: string | null }) {
       <h2 className="mb-4">People looking in {mine.city}</h2>
       {kinds.length > 0 && <div className="mb-6"><Choice label="Show" name="only" options={[['', 'Everyone'], ...kinds.map(([k, label]): [Same, string] => [k, `Same ${label.toLowerCase()}`])]} value={only} onChange={(v: Same | '') => setOnly(v)} /></div>}
       {shown.length ? <ul className="grid gap-4 lg:grid-cols-2">{shown.map((p) => <PersonItem key={p.id} p={p} reload={reload} />)}</ul>
-        : <Empty title={only ? 'Nobody with that in common yet' : 'Nobody here yet'}>New people show up by themselves. You can also send your invite link to a friend.</Empty>}
+        : <Empty title={only ? 'Nobody with that in common yet' : data.invited ? 'Nobody else here yet' : 'Nobody here yet'}>New people show up by themselves. You can also send your invite link to a friend.</Empty>}
     </>
   );
 }
@@ -113,8 +113,15 @@ export function Roommates() {
   const [sure, setSure] = useState(false);
   const [copied, setCopied] = useState(false);
   const act = useAction();
+  const form = data && (!data.me || editing);
+  const shown = useRef(form);
+  // The form and the list are different screens at one address, so each starts from its top.
+  useEffect(() => {
+    if (shown.current !== undefined && form !== undefined && form !== shown.current) { window.scrollTo(0, 0); document.getElementById('main')?.focus({ preventScroll: true }); }
+    shown.current = form;
+  }, [form]);
   if (error) return <Page title="Roommates"><Failed error={error} retry={reload} /></Page>;
-  if (!data) return <Loading />;
+  if (!data) return <Page title="Roommates"><Loading inPage /></Page>;
   const { me } = data;
   const invite = params.get('with');
   if (!me || editing) return (
@@ -134,7 +141,7 @@ export function Roommates() {
         {act.error && <Note tone="bad">{act.error}</Note>}
         <div className="flex flex-wrap gap-3">
           {me.on && <Button look="line" disabled={act.busy} onClick={() => change('PUT', '/roommates/me/on', { on: false })}>Hide me for now</Button>}
-          {sure ? <><Button look="warn" disabled={act.busy} onClick={() => change('DELETE', '/roommates/me')}>Yes, delete my details</Button><Button look="line" onClick={() => setSure(false)}>Keep them</Button></> : <Button look="warn" onClick={() => setSure(true)}>Delete my details</Button>}
+          {sure ? <><Button look="warn" disabled={act.busy} onClick={() => change('DELETE', '/roommates/me')}>Yes, delete my details</Button><Button look="line" autoFocus onClick={() => setSure(false)}>Keep them</Button></> : <Button look="warn" onClick={() => setSure(true)}>Delete my details</Button>}
         </div>
         <p className="text-soft">Deleting removes everything on this page. Conversations you already started stay in Messages.</p>
       </section>

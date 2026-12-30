@@ -14,7 +14,7 @@ export const Button = ({ look = 'main', className = '', type = 'button', ...p }:
 export const LinkButton = ({ look = 'main', className = '', ...p }: ComponentProps<typeof Link> & { look?: Look }) =>
   <Link className={`${BUTTON} ${LOOK[look]} ${className}`} {...p} />;
 export const TextButton = ({ className = '', ...p }: ComponentProps<'button'>) =>
-  <button type="button" className={`min-h-11 font-medium text-green underline underline-offset-4 disabled:opacity-50 ${className}`} {...p} />;
+  <button type="button" className={`min-h-11 text-left font-medium text-green underline underline-offset-4 disabled:opacity-50 ${className}`} {...p} />;
 
 export const Page = ({ title, action, children, narrow }: { title: string; action?: ReactNode; children: ReactNode; narrow?: boolean }) => {
   useTitle(title);
@@ -29,19 +29,31 @@ export function useTitle(title: string) {
   useEffect(() => { document.title = `${title} | RentTent`; }, [title]);
 }
 
-export const Loading = ({ what = 'Loading' }: { what?: string }) => (
-  <div role="status" className="mx-auto max-w-6xl px-4 py-12">
+/** `inPage` is for use under a title that is already there. */
+export const Loading = ({ what = 'Loading', inPage }: { what?: string; inPage?: boolean }) => (
+  <div role="status" className={inPage ? '' : 'mx-auto max-w-6xl px-4 py-12'}>
     <span className="text-soft">{what}…</span>
     <div className="mt-4 grid gap-4 md:grid-cols-3" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i} className="h-44 animate-pulse rounded-3xl bg-stone" />)}</div>
   </div>
 );
-/** Brings the current tab into view in a row that scrolls sideways. */
+/** Brings the current tab into view in a row that scrolls sideways, and fades the edges that hide more. */
 export function useShowCurrent<T extends HTMLElement>(key: string) {
   const ref = useRef<T>(null);
   useEffect(() => {
     const row = ref.current;
     const now = row?.querySelector<HTMLElement>('[aria-current]');
-    if (row && now) row.scrollLeft = now.offsetLeft - row.offsetLeft - 16;
+    if (!row) return;
+    if (now) row.scrollLeft = now.offsetLeft - row.offsetLeft - (row.clientWidth - now.offsetWidth) / 2;
+    const fade = () => {
+      const before = row.scrollLeft > 1, after = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+      row.style.maskImage = before || after ? `linear-gradient(to right, ${before ? 'transparent, black 3rem' : 'black'}, ${after ? 'black calc(100% - 3rem), transparent' : 'black'})` : '';
+    };
+    row.style.scrollPaddingInline = '3rem'; // A link reached with the keyboard stops clear of the fade.
+    fade();
+    row.addEventListener('scroll', fade, { passive: true });
+    const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(fade);
+    for (const el of [row, ...row.children]) sizes?.observe(el);
+    return () => { row.removeEventListener('scroll', fade); sizes?.disconnect(); };
   }, [key]);
   return ref;
 }
@@ -99,23 +111,37 @@ export const Check = ({ label, ...p }: { label: ReactNode } & ComponentProps<'in
 export function Choice<T extends string>({ label, name, options, value, onChange, error }: {
   label: string; name: string; options: Record<T, string> | [T, string][]; value: T | null | undefined; onChange: (v: T) => void; error?: string;
 }) {
+  const id = useId();
   const list = Array.isArray(options) ? options : Object.entries(options) as [T, string][];
   return (
-    <fieldset><legend className="mb-1.5 font-medium">{label}</legend>
+    <fieldset aria-describedby={error && id}><legend className="mb-1.5 font-medium">{label}</legend>
       <div className="flex flex-wrap gap-2">{list.map(([v, text]) => (
         <label key={v} className="relative flex min-h-11 items-center rounded-2xl border border-soft bg-white px-3 has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-green">
-          <input type="radio" className="absolute opacity-0" name={name} value={v} checked={value === v} onChange={() => onChange(v)} />{text}</label>
+          <input type="radio" className="absolute opacity-0" name={name} value={v} data-wrong={error && ''} checked={value === v} onChange={() => onChange(v)} />{text}</label>
       ))}</div>
-      {error && <p className="mt-1.5 font-semibold text-brick">{error}</p>}
+      {error && <p id={id} className="mt-1.5 font-semibold text-brick">{error}</p>}
     </fieldset>
   );
 }
 
-/** Runs one action at a time and keeps its error message. */
+/** Runs one action at a time and keeps its error message. Afterwards it puts the keyboard back where it was, or on the first answer to fix:
+    a button that turns grey while it works drops it, and an answer further up may be off the screen. */
 export function useAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; fields: Record<string, string> } | null>(null);
+  const from = useRef<Element>(null);
+  useEffect(() => {
+    const el = from.current;
+    if (busy || !el) return;
+    from.current = null;
+    // Safari doesn't move the keyboard to a button that is tapped, so there the open sheet or the page is searched instead.
+    const place = el.closest('form') ?? (el === document.body ? document.querySelector('dialog[open]') ?? el : null);
+    const wrong = error && Object.keys(error.fields).length ? place?.querySelector<HTMLElement>('[aria-invalid=true], [data-wrong]') : null;
+    if (wrong) wrong.focus();
+    else if (document.activeElement === document.body && el !== document.body && el.isConnected) (el as HTMLElement).focus();
+  }, [busy, error]);
   async function run(action: () => Promise<unknown>) {
+    from.current = document.activeElement;
     setBusy(true); setError(null);
     try { await action(); return true; } catch (e) {
       setError({ message: messageOf(e), fields: e instanceof ApiError ? e.fields : {} });

@@ -2,6 +2,8 @@
 
 Find a PG in cities across India, with its trade licence checked and one all-in monthly price, then book a free visit.
 
+People can also say what they want in their own words, and tenants can have homes picked for them. The site reads this itself, on its own server. It uses no outside AI service, so there is no key to set up and nothing extra to pay, and what people type is never sent to one.
+
 What it should do is in [docs/SPEC.md](docs/SPEC.md). Rules for working on it are in [CLAUDE.md](CLAUDE.md).
 
 ## Run it on your computer
