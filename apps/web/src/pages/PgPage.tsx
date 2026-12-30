@@ -18,7 +18,10 @@ const open = (r: Room) => r.availableBeds > 0 || r.freeOn.length > 0;
 function BookVisit({ pg, room, onClose, onDone }: { pg: Pg; room: Room; onClose: () => void; onDone: () => void }) {
   const { busy, error, fields, run } = useAction();
   const free = pg.rooms.filter(open);
-  const [roomTypeId, setRoom] = useState(open(room) ? room.id : free[0]?.id);
+  const [picked, setRoom] = useState(open(room) ? room.id : free[0]?.id);
+  // The room they picked can fill up while this is open.
+  const roomTypeId = free.find((r) => r.id === picked)?.id;
+  if (!free.length) return <div className="grid gap-5"><Note>The last free bed here has just been taken.</Note><Button onClick={onClose}>Back to the home</Button></div>;
   return (
     <form className="grid gap-5" noValidate onSubmit={onSubmit(({ date, time, notes }) => run(async () => {
       const at = new Date(`${date}T${time}:00+05:30`);
@@ -59,11 +62,13 @@ function Detail({ pg, reload }: { pg: Pg; reload: () => void }) {
   const save = useAction();
   const room = pg.rooms.find((r) => r.id === roomId) ?? pg.rooms[0];
   const anyFree = pg.rooms.some(open);
+  const full = pg.rooms.every((r) => !r.availableBeds);
   const oneTime = pg.charges.filter((c) => c.compulsory && c.frequency === 'ONE_TIME');
   const optional = pg.charges.filter((c) => !c.compulsory);
   const canBook = !user || user.role === 'TENANT';
   const tenantOnly = (action: () => void) => () => (user ? action() : navigate('/login', { state: { from: pathname } }));
-  const book = canBook && <Button className="w-full" disabled={!anyFree} onClick={tenantOnly(() => setBooking(true))}>{anyFree ? 'Book a free visit' : 'No free beds'}</Button>;
+  const tell = canBook && full && <Button look={anyFree || pg.alert ? 'line' : 'main'} className="w-full" disabled={save.busy} onClick={tenantOnly(() => void save.run(async () => { await api(pg.alert ? 'DELETE' : 'PUT', `/alerts/${pg.id}`); reload(); }))}>{pg.alert ? 'We’ll email you. Cancel' : 'Tell me when a bed is free'}</Button>;
+  const book = canBook && anyFree && <Button className="w-full" onClick={tenantOnly(() => setBooking(true))}>Book a free visit</Button>;
   const keep = canBook && <Button look="line" className="w-full" disabled={save.busy} onClick={tenantOnly(() => void save.run(async () => { await api(pg.saved ? 'DELETE' : 'PUT', `/saved/${pg.id}`); reload(); }))}>{pg.saved ? 'Saved. Remove' : 'Save for later'}</Button>;
 
   return (
@@ -137,12 +142,12 @@ function Detail({ pg, reload }: { pg: Pg; reload: () => void }) {
         </div>
 
         <aside className="hidden lg:block"><div className="sticky top-6 grid gap-3 rounded-[32px] bg-yellow p-6">
-          <p className="font-semibold">{roomName(room)}</p><Price paise={room.allInPaise} /><p><Beds free={room.availableBeds} next={room.freeOn[0]} /></p>{book}{keep}
+          <p className="font-semibold">{roomName(room)}</p><Price paise={room.allInPaise} /><p className="[&_.text-brick]:text-ink"><Beds free={room.availableBeds} next={room.freeOn[0]} /></p>{book}{tell}{keep}
         </div></aside>
       </div>
-      <div className="mt-2 px-4 lg:hidden">{keep}</div>
+      <div className="mt-2 grid gap-3 px-4 lg:hidden">{anyFree && tell}{keep}</div>
       {save.error && <Note tone="bad" className="mx-4 mt-3">{save.error}</Note>}
-      {canBook && <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-4 rounded-t-[28px] bg-yellow px-5 py-4 lg:hidden"><p className="flex-none leading-tight"><strong className="text-[28px] leading-none font-normal tracking-[-0.04em]">{rupees(room.allInPaise)}</strong><br /><span className="text-[15px]">a month, all-in</span></p>{book}</div>}
+      {canBook && <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-4 rounded-t-[28px] bg-yellow px-5 py-4 lg:hidden"><p className="flex-none leading-tight"><strong className="text-[28px] leading-none font-normal tracking-[-0.04em]">{rupees(room.allInPaise)}</strong><br /><span className="text-[15px]">a month, all-in</span></p>{book || tell}</div>}
       <Sheet title="Book a free visit" open={booking} onClose={() => setBooking(false)}><BookVisit pg={pg} room={room} onClose={() => setBooking(false)} onDone={() => navigate('/visits', { state: { asked: pg.name } })} /></Sheet>
     </div>
   );

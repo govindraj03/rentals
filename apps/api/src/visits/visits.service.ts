@@ -4,7 +4,8 @@ import type { SessionUser } from '../auth/sessions';
 import { Db } from '../common/prisma';
 import { dateOnly, isoDay, today } from '../common/validate';
 import { Mailer } from '../mail/mailer';
-import { isPublic } from '../properties/rules';
+import { isPublic, lockProperty } from '../properties/rules';
+import { VacancyService } from '../vacancy/vacancy';
 import type { AskInput, Move, MoveInInput, ReviewInput } from './visits.controller';
 
 export const MAX_OPEN = 5;
@@ -23,7 +24,7 @@ const when = (d: Date) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kol
 
 @Injectable()
 export class VisitsService {
-  constructor(private readonly db: Db, private readonly mailer: Mailer) {}
+  constructor(private readonly db: Db, private readonly mailer: Mailer, private readonly vacancy: VacancyService) {}
 
   /** What one side sees. The other side's phone number is added only once the visit is confirmed. */
   private view(me: SessionUser, v: Row) {
@@ -155,15 +156,17 @@ export class VisitsService {
   /** Either side can say the tenant left. The bed is free again straight away, exactly once. */
   async moveOut(me: SessionUser, id: string) {
     const v = await this.db.$transaction(async (tx) => {
-      const { moveIn: m } = await this.hold(tx, me, id);
+      const { moveIn: m, property } = await this.hold(tx, me, id);
       if (!m?.confirmedByOwnerAt || !m.confirmedByTenantAt) throw new ConflictException('A move-out can be recorded after both sides confirm the move-in.');
       if (m.movedOutAt) throw new ConflictException('This move-out is already recorded.');
       await tx.moveIn.update({ where: { visitId: id }, data: { movedOutAt: new Date() } });
       await tx.opening.deleteMany({ where: { moveIn: { visitId: id } } });
+      await lockProperty(tx, property.id); // So nobody can ask to be told about a bed while this one is being freed.
       // Never above the total, in case the owner already freed the bed by hand.
       await tx.$executeRaw`UPDATE "RoomType" SET "availableBeds" = LEAST("availableBeds" + 1, "totalBeds") WHERE id = ${m.roomTypeId}`;
       return tx.visit.findUniqueOrThrow({ where: { id }, include });
     });
+    await this.vacancy.tellWaiting({ id: v.property.id });
     const byOwner = me.role === 'OWNER';
     this.mailer.send(byOwner ? v.tenant.email : v.property.owner.email, 'A move-out was recorded', `The ${byOwner ? 'owner' : 'tenant'} says the stay at ${v.property.name} has ended, so the bed is shown as free. If that’s wrong, call them.`, byOwner ? '/visits' : '/owner/visits');
     return this.view(me, v);

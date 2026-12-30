@@ -3,6 +3,7 @@ import type { LicenceType, Prisma } from '@prisma/client';
 import { Db } from '../common/prisma';
 import { dateOnly } from '../common/validate';
 import { BadFile, deleteLicence, deletePhoto, saveLicence, savePhoto } from '../files/storage';
+import { VacancyService } from '../vacancy/vacancy';
 import type { ChargesInput, DetailsInput, RoomsInput } from './owner.controller';
 import { allIn, lockProperty, missing, monthlyCharges } from './rules';
 
@@ -25,7 +26,7 @@ async function stored<T>(save: Promise<T>) {
 
 @Injectable()
 export class OwnerService {
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Db, private readonly vacancy: VacancyService) {}
 
   private view = (p: Full) => ({ ...p, rooms: p.rooms.map((r) => ({ ...r, allInPaise: allIn(r, p.charges) })), missing: missing(p) });
 
@@ -74,8 +75,8 @@ export class OwnerService {
     });
   }
 
-  saveRooms(ownerId: string, id: string, rooms: RoomsInput) {
-    return this.change(ownerId, id, async (tx, old) => {
+  async saveRooms(ownerId: string, id: string, rooms: RoomsInput) {
+    const saved = await this.change(ownerId, id, async (tx, old) => {
       const keep = new Set(rooms.flatMap((r) => r.id ?? []));
       if (keep.size !== rooms.filter((r) => r.id).length || [...keep].some((k) => !old.rooms.some((r) => r.id === k))) throw new BadRequestException('That room type isn’t part of this home.');
       const gone = old.rooms.filter((r) => !keep.has(r.id)).map((r) => r.id);
@@ -94,17 +95,21 @@ export class OwnerService {
         return !was || (['rentPaise', 'sharing', 'ac', 'attachedBathroom'] as const).some((k) => was[k] !== r[k]);
       });
     });
+    await this.vacancy.tellWaiting({ id });
+    return saved;
   }
 
   /** For bed counts and dates: not something an admin approved, so the home stays live. */
-  private counts(ownerId: string, id: string, work: (tx: Tx, old: Full) => Promise<unknown>) {
-    return this.db.$transaction(async (tx) => {
+  private async counts(ownerId: string, id: string, work: (tx: Tx, old: Full) => Promise<unknown>) {
+    const saved = await this.db.$transaction(async (tx) => {
       await lockProperty(tx, id);
       const old = await this.get(ownerId, id, tx);
       if (old.status === 'SUSPENDED') throw new ConflictException('This home is suspended, so it can’t be changed.');
       await work(tx, old);
       return this.get(ownerId, id, tx);
     });
+    await this.vacancy.tellWaiting({ id });
+    return saved;
   }
   private roomIn(old: Full, roomId: string) {
     const room = old.rooms.find((r) => r.id === roomId);

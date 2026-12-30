@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import type { Prisma, PropertyStatus, ReviewStatus } from '@prisma/client';
 import { Db } from '../common/prisma';
 import { allIn, CHECKLIST, isPublic, lockProperty, missing, requiredLicences } from '../properties/rules';
+import { VacancyService } from '../vacancy/vacancy';
 import { VisitsService } from '../visits/visits.service';
 import type { ApproveInput, FeeInput, RejectInput } from './admin.controller';
 
@@ -12,7 +13,7 @@ const BOTH = { confirmedByTenantAt: { not: null }, confirmedByOwnerAt: { not: nu
 
 @Injectable()
 export class AdminService {
-  constructor(private readonly db: Db, private readonly visits: VisitsService) {}
+  constructor(private readonly db: Db, private readonly visits: VisitsService, private readonly vacancy: VacancyService) {}
 
   private audit = (tx: Tx, actorId: string, action: string, entity: string, entityId: string, detail = '') =>
     tx.auditLog.create({ data: { actorId, action, entity, entityId, detail } });
@@ -43,8 +44,8 @@ export class AdminService {
     });
   }
 
-  approve(adminId: string, id: string, { revision, checks }: ApproveInput) {
-    return this.decide(id, async (tx, p) => {
+  async approve(adminId: string, id: string, { revision, checks }: ApproveInput) {
+    const result = await this.decide(id, async (tx, p) => {
       if (p.status !== 'SUBMITTED' || p.revision !== revision) throw new ConflictException(STALE);
       if (p.missing.length) throw new ConflictException(`This home isn’t complete: ${p.missing.join('. ')}.`);
       for (const { licenceId, checklist } of checks) {
@@ -59,6 +60,9 @@ export class AdminService {
       await tx.property.update({ where: { id }, data: { status: 'APPROVED', approvedAt: new Date(), rejectionReason: null } });
       await this.audit(tx, adminId, 'APPROVED', 'Property', id, p.name);
     });
+    // A bed may have been freed while the home was hidden for this check.
+    await this.vacancy.tellWaiting({ id });
+    return result;
   }
 
   reject(adminId: string, id: string, { revision, reason, failedLicenceIds }: RejectInput) {
@@ -105,6 +109,7 @@ export class AdminService {
       await this.audit(tx, adminId, suspended ? 'SUSPENDED' : 'RESTORED', 'User', id, reason);
     });
     if (suspended) await this.visits.cancelUpcoming({ OR: [{ tenantId: id }, { property: { ownerId: id } }] });
+    else await this.vacancy.tellWaiting({ ownerId: id });
     return { suspended };
   }
 

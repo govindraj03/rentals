@@ -108,6 +108,7 @@ model User {
   resets     PasswordReset[]
   properties Property[]
   saved      SavedProperty[]
+  alerts     Alert[]
   visits     Visit[]
   audits     AuditLog[]
   checks     Licence[]
@@ -171,6 +172,7 @@ model Property {
   licences Licence[]
   visits   Visit[]
   savedBy  SavedProperty[]
+  alerts   Alert[]
   chats    Chat[]
 
   @@index([status, city, locality])
@@ -260,6 +262,18 @@ model SavedProperty {
   createdAt  DateTime @default(now())
 
   @@id([userId, propertyId])
+}
+
+/// A tenant waiting for a bed in a full home. Removed when we tell them, so each request sends one email.
+model Alert {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([userId, propertyId])
+  @@index([propertyId])
 }
 
 model Visit {

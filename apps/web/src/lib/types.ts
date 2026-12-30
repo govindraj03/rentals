@@ -19,10 +19,10 @@ export type PgCard = {
 export type Review = { id: string; cleanliness: number; food: number | null; safety: number; owner: number; value: number; facilities: number | null; maintenance: number | null; location: number | null; deposit: number | null; text: string; createdAt: string; movedInOn: string; by: string };
 export type Pg = {
   id: string; name: string; description: string; address: string; city: string; locality: string; pinCode: string; kind: Kind; furnishing: Furnishing | null; nearby: string[]; genderType: Gender; food: Food; amenities: string[]; houseRules: string;
-  noticeDays: number; isDemo: boolean; rooms: Room[]; charges: Charge[]; photos: Photo[]; licences: { type: LicenceType; checkedAt: string; expiresOn: string }[]; reviews: Review[]; saved: boolean; owner: { name: string; since: string };
+  noticeDays: number; isDemo: boolean; rooms: Room[]; charges: Charge[]; photos: Photo[]; licences: { type: LicenceType; checkedAt: string; expiresOn: string }[]; reviews: Review[]; saved: boolean; alert: boolean; owner: { name: string; since: string };
 };
-export type ComparedPg = Omit<Pg, 'reviews' | 'saved'> & { reviews: number };
-export type OwnerPg = Omit<Pg, 'genderType' | 'food' | 'licences' | 'reviews' | 'saved' | 'rooms' | 'owner'> & {
+export type ComparedPg = Omit<Pg, 'reviews' | 'saved' | 'alert'> & { reviews: number };
+export type OwnerPg = Omit<Pg, 'genderType' | 'food' | 'licences' | 'reviews' | 'saved' | 'alert' | 'rooms' | 'owner'> & {
   rooms: OwnerRoom[];
   genderType: Gender | null; food: Food | null; status: PgStatus; rejectionReason: string | null; missing: string[]; visitsWaiting?: number;
   licences: { id: string; type: LicenceType; number: string; expiresOn: string; checkStatus: 'PENDING' | 'PASSED' | 'FAILED'; checkedAt: string | null }[];

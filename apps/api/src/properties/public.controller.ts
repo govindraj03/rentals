@@ -113,10 +113,11 @@ export class PublicController {
   @Public()
   @Get('properties/:id')
   async get(@Me() me: SessionUser | undefined, @Param('id') id: string) {
-    const [pg, saved] = await Promise.all([
+    const [pg, saved, alert] = await Promise.all([
       this.pgs.get(id), me ? this.db.savedProperty.count({ where: { userId: me.id, propertyId: id } }) : 0,
+      me ? this.db.alert.count({ where: { userId: me.id, propertyId: id } }) : 0,
     ]);
-    return { ...pg, saved: saved > 0 };
+    return { ...pg, saved: saved > 0, alert: alert > 0 };
   }
 
   @Only('TENANT')
