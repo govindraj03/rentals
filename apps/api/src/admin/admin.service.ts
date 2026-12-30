@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import type { Prisma, PropertyStatus, ReviewStatus } from '@prisma/client';
 import { Db } from '../common/prisma';
 import { allIn, CHECKLIST, isPublic, lockProperty, missing, requiredLicences } from '../properties/rules';
-import { VacancyService } from '../vacancy/vacancy';
+import { VacancyService } from '../agents/bed-watcher';
 import { VisitsService } from '../visits/visits.service';
 import type { ApproveInput, FeeInput, RejectInput } from './admin.controller';
 

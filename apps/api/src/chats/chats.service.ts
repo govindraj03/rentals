@@ -1,7 +1,7 @@
 import { ConflictException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma, VisitStatus } from '@prisma/client';
 import type { SessionUser } from '../auth/sessions';
-import { hasContact } from '../common/contacts';
+import { hasContact } from '../agents/privacy-guard';
 import { Live } from '../common/live';
 import { Db } from '../common/prisma';
 import { Mailer } from '../mail/mailer';

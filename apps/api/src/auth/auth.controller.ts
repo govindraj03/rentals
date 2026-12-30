@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Post, Put, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { hasContact } from '../common/contacts';
+import { hasContact } from '../agents/privacy-guard';
 import { Limit } from '../common/limits';
 import { text, Valid } from '../common/validate';
 import { type AppRequest, Me, Public, SignedIn } from './access';

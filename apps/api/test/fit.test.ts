@@ -1,5 +1,5 @@
 import type { FiltersInput } from '../src/properties/filters';
-import { bestRoom, byFit, fit, type Home, type Room } from '../src/properties/fit';
+import { bestRoom, byFit, fit, type Home, type Room } from '../src/agents/picker';
 
 const home = (extra: Partial<Home> = {}): Home => ({ locality: 'Hebbal', pinCode: '560024', nearby: ['Hebbal Lake'], genderType: 'WOMEN', food: 'VEG', kind: 'PG', furnishing: 'FULL', amenities: ['Wi-Fi', 'Lift'], all: 'test home 1 lake road hebbal bengaluru 560024 hebbal lake', ...extra });
 const room = (rupees: number, extra: Partial<Room> = {}): Room => ({ sharing: 2, ac: false, allInPaise: rupees * 100, availableBeds: 1, freeOn: [], ...extra });

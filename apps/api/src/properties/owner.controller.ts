@@ -5,7 +5,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { z } from 'zod';
 import { Me, Only } from '../auth/access';
 import type { SessionUser } from '../auth/sessions';
-import { hasContact } from '../common/contacts';
+import { hasContact } from '../agents/privacy-guard';
 import { Limit } from '../common/limits';
 import { isoDate, paise, text, today, Valid } from '../common/validate';
 import { OwnerService } from './owner.service';

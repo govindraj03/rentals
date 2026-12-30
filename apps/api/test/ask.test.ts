@@ -1,6 +1,6 @@
 import request from 'supertest';
-import { cleaned } from '../src/ask/wish';
-import { readWords } from '../src/ask/words';
+import { cleaned } from '../src/agents/wish';
+import { readWords } from '../src/agents/reader';
 import { today } from '../src/common/validate';
 import { type Ctx, startApp } from './app';
 import { live, type Person } from './helpers';

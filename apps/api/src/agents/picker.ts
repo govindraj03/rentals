@@ -1,5 +1,5 @@
 import type { Food, Furnishing, GenderType, PropertyKind } from '@prisma/client';
-import type { FiltersInput } from './filters';
+import type { FiltersInput } from '../properties/filters';
 
 export type Home = { locality: string; pinCode: string; nearby: string[]; genderType: GenderType | null; food: Food | null; kind: PropertyKind; furnishing: Furnishing | null; amenities: string[]; all: string };
 export type Room = { sharing: number; ac: boolean; allInPaise: number; availableBeds: number; freeOn: string[] };

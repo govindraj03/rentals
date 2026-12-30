@@ -1,5 +1,5 @@
 import { AMENITIES, Filters, type FiltersInput } from '../properties/filters';
-import { FOOD, FURNISHING, GENDER, KIND, rupees, SHARING } from '../properties/fit';
+import { FOOD, FURNISHING, GENDER, KIND, rupees, SHARING } from './picker';
 import { type HomeFacts, homeFits } from '../properties/match';
 
 type Key = keyof typeof Filters.shape;

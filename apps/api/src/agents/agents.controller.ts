@@ -2,19 +2,28 @@ import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Injectabl
 import { z } from 'zod';
 import { Me, Only, Public } from '../auth/access';
 import type { SessionUser } from '../auth/sessions';
-import { withoutContacts } from '../common/contacts';
+import { withoutContacts } from './privacy-guard';
 import { Limit } from '../common/limits';
 import { Db } from '../common/prisma';
 import { text, Valid } from '../common/validate';
 import { Filters, type FiltersInput } from '../properties/filters';
 import { PublicService } from '../properties/public.controller';
 import { cleaned, type Wish } from './wish';
-import { readMissed, readWords } from './words';
+import { readMissed, readWords } from './reader';
 
 type Read = { filters: Wish; missed: string[] };
 const Ask = z.strictObject({ text: text('what you want', 3, 300) });
 
-/** Everything here is read and worked out by our own code. What people type is never sent anywhere. */
+/**
+ * RentTent's five built-in agents. Each has one job, keeps to it, and works on every request by itself, at the same time as the others.
+ *
+ * - Reader (reader.ts) turns a person's own words into search filters.
+ * - Suggester (suggester.ts) studies the homes, saves and visits in our database and suggests filters.
+ * - Picker (picker.ts) chooses and explains homes for each tenant.
+ * - Bed watcher (bed-watcher.ts) tells waiting tenants the moment a bed is free.
+ * - Privacy guard (privacy-guard.ts) keeps phone numbers and emails out of what others can read.
+ *
+ * They are ordinary code with fixed rules, not a language model. Everything here is read and worked out by our own code. What people type is never sent anywhere. */
 @Injectable()
 export class AskService {
   constructor(private readonly db: Db, private readonly pgs: PublicService) {}

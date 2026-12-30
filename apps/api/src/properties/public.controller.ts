@@ -6,8 +6,8 @@ import type { SessionUser } from '../auth/sessions';
 import { Db } from '../common/prisma';
 import { isoDay, today, Valid } from '../common/validate';
 import { Filters, type FiltersInput } from './filters';
-import { type Studied, suggest } from '../ask/suggest';
-import { bestRoom, byFit } from './fit';
+import { type Studied, suggest } from '../agents/suggester';
+import { bestRoom, byFit } from '../agents/picker';
 import { homeFits, roomFits } from './match';
 import { allIn, isPublic } from './rules';
 

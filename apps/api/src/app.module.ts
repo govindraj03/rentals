@@ -4,7 +4,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminController } from './admin/admin.controller';
 import { AdminService } from './admin/admin.service';
 import { AccessGuard } from './auth/access';
-import { AskController, AskService } from './ask/ask';
+import { AskController, AskService } from './agents/agents.controller';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
 import { Sessions } from './auth/sessions';
@@ -23,7 +23,7 @@ import { HiddenController } from './properties/hidden';
 import { MatchesController } from './matches/matches.controller';
 import { MatchesService } from './matches/matches.service';
 import { ReportsController, ReportsService } from './reports/reports';
-import { VacancyController, VacancyService } from './vacancy/vacancy';
+import { VacancyController, VacancyService } from './agents/bed-watcher';
 import { VisitsController } from './visits/visits.controller';
 import { VisitsService } from './visits/visits.service';
 

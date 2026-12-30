@@ -5,7 +5,7 @@ import { Db } from '../common/prisma';
 import { dateOnly, isoDay, today } from '../common/validate';
 import { Mailer } from '../mail/mailer';
 import { isPublic, lockProperty } from '../properties/rules';
-import { VacancyService } from '../vacancy/vacancy';
+import { VacancyService } from '../agents/bed-watcher';
 import type { AskInput, Move, MoveInInput, ReviewInput } from './visits.controller';
 
 export const MAX_OPEN = 5;

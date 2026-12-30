@@ -3,7 +3,7 @@ import type { LicenceType, Prisma } from '@prisma/client';
 import { Db } from '../common/prisma';
 import { dateOnly } from '../common/validate';
 import { BadFile, deleteLicence, deletePhoto, saveLicence, savePhoto } from '../files/storage';
-import { VacancyService } from '../vacancy/vacancy';
+import { VacancyService } from '../agents/bed-watcher';
 import type { ChargesInput, DetailsInput, RoomsInput } from './owner.controller';
 import { allIn, lockProperty, missing, monthlyCharges } from './rules';
 

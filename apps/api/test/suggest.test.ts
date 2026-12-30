@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { suggest, type Studied } from '../src/ask/suggest';
+import { suggest, type Studied } from '../src/agents/suggester';
 import { type Ctx, startApp } from './app';
 import { at11, live } from './helpers';
 

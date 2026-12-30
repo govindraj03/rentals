@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Post, Put } from '@nestjs/commo
 import { z } from 'zod';
 import { Me, Only } from '../auth/access';
 import type { SessionUser } from '../auth/sessions';
-import { hasContact } from '../common/contacts';
+import { hasContact } from '../agents/privacy-guard';
 import { Limit } from '../common/limits';
 import { isoDate, text, today, Valid } from '../common/validate';
 import { VisitsService } from './visits.service';

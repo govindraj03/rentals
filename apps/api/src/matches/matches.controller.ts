@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from
 import { z } from 'zod';
 import { Me, Only } from '../auth/access';
 import type { SessionUser } from '../auth/sessions';
-import { hasContact } from '../common/contacts';
+import { hasContact } from '../agents/privacy-guard';
 import { Limit } from '../common/limits';
 import { isoDate, paise, today, Valid } from '../common/validate';
 import { CITIES } from '../properties/cities';
