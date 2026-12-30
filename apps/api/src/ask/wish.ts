@@ -6,7 +6,7 @@ import { today } from '../common/validate';
 export type Wish = Partial<Record<keyof typeof Filters.shape, string>>;
 
 /**
- * Keeps only what the search page would accept. Nothing that AI or a person writes gets past this,
+ * Keeps only what the search page would accept. Nothing that a person writes gets past this,
  * so the worst a strange sentence can do is set an ordinary filter.
  */
 export function cleaned(raw: Record<string, unknown>): Wish {

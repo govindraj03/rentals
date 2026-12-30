@@ -99,8 +99,7 @@ const NAMELESS = new Set(`the a an my our mere meri mera his her to of good any 
   city center centre area side place here there everything me us it tech location junction circle signal flyover lake gate bridge line`.split(/\s+/));
 
 /**
- * Reads the most common ways of saying things, with no AI and no cost.
- * Used when AI isn't set up, is busy, or has reached its limit for the day.
+ * Reads what someone wants, on our own server. Nothing they type goes to anyone else.
  * Each part it understands is covered up, so a date or a sector number isn't read again as a price.
  * What it isn't sure of it leaves out, because a wrong filter hides homes.
  */
