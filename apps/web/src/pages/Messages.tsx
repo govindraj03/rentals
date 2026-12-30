@@ -62,7 +62,7 @@ export function Conversation() {
           </li>
         ))}
       </ul></div>
-      {chat.closed || !chat.allowed ? <Note className="mt-6">{chat.closed === 'me' ? 'You closed this conversation.' : chat.closed ? `${chat.with} closed this conversation.` : 'This conversation ended with the visit.'}</Note> : (
+      {chat.closed || !chat.allowed ? <Note className="mt-6">{chat.closed === 'me' ? 'You closed this conversation.' : chat.closed ? `${chat.with} closed this conversation.` : 'This conversation has ended.'}</Note> : (
         <form className="mt-6 grid gap-3" noValidate onSubmit={(e) => { e.preventDefault(); void run(async () => { await api('POST', `/chats/${id}/messages`, { text }); setText(''); reload(); }).then((ok) => { if (ok) box.current?.focus(); }); }}>
           <Area ref={box} label="Your message" rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} error={fields.text} />
           <Button type="submit" disabled={busy}>Send</Button>

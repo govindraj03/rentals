@@ -35,8 +35,10 @@ Do not add Redis, microservices, GraphQL or another framework unless the founder
 7. Only someone with a confirmed move-in can review a property.
 8. Never invent reviews, ratings, listings, counts or testimonials on a live page. Demo data belongs in the seed script and is labelled as demo.
 9. An owner's phone number and a tenant's phone number are shared only after a visit is confirmed.
-10. No outside AI. Search in the person's own words and picks are read by code in this repository, on our own server. Never send what people type, or any of their details, to an AI service, and never add a key or package for one.
+10. No outside AI. Search in the person's own words and picks are read by the built-in agents in `apps/api/src/agents`, on our own server. Never send what people type, or any of their details, to an AI service, and never add a key or package for one.
 11. Reading someone's words only sets ordinary search filters. It never writes or changes facts about a home, and every reason shown for a pick comes from the listing.
+
+12. People's details are private. Only the admin sees everything. An owner sees a tenant's contact details only once a visit is confirmed, and visitors never see who saved, visited or reviewed a home.
 
 ## Security rules
 

@@ -69,12 +69,12 @@ export function Search() {
       <form aria-label="Place and price" className="grid grid-cols-2 items-end max-md:[&>:nth-child(4)]:col-span-2 gap-x-5 gap-y-4 rounded-[28px] bg-yellow p-5 md:gap-x-8 md:rounded-[40px] md:px-10 md:py-7 md:grid-cols-3" onSubmit={onSubmit(({ q }) => set('q', q.trim()))}>
         {place}<Button className="col-span-full lg:hidden" onClick={() => setOpen(true)}>More filters{extra > 0 && ` (${extra} on)`}</Button>
       </form>
-      <Ask key={asked?.text} start={asked?.text} className="mt-4" />
-      {asked && <div role="status" className="mt-4 rounded-3xl bg-leaf px-5 py-4">
+      <Ask start={asked?.text} className="mt-4" />
+      <div role="status">{asked && <div className="mt-4 rounded-3xl bg-leaf px-5 py-4">
         <p>We set the filters from what you wrote. Check them, and change any that are wrong.</p>
         {asked.missed.length > 0 && <p className="mt-1">We can’t filter by: {asked.missed.join(', ')}. Ask the owner on your visit.</p>}
         {user?.role === 'TENANT' && <p className="mt-1"><Link className="font-medium underline underline-offset-4" to="/picks" state={{ text: asked.text }}>Keep picking homes like this for me</Link></p>}
-      </div>}
+      </div>}</div>
       <div className="lg:mt-8 lg:grid lg:grid-cols-[17rem_1fr] lg:gap-12">
         <form aria-label="More filters" className="hidden lg:block" onSubmit={(e) => e.preventDefault()}>{more('d')}</form>
         <section className="mt-6 lg:mt-0"><h2 className="sr-only">Results</h2>

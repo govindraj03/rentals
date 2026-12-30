@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { api, useGet } from '../lib/api';
-import { useReader } from '../lib/Ask';
+import { READER } from '../lib/Ask';
 import { Card } from '../lib/pg';
 import type { PgCard } from '../lib/types';
 import { Area, Button, Empty, Failed, LinkButton, Loading, Note, Page, TextButton, Tick, useAction } from '../lib/ui';
@@ -60,10 +60,9 @@ function Hidden({ homes, onChange }: { homes: HiddenHome[]; onChange: () => void
 function Wanted({ start, saved, onDone, onCancel }: { start: string; saved: boolean; onDone: () => void; onCancel?: () => void }) {
   const [text, setText] = useState(start);
   const { busy, error, fields, run } = useAction();
-  const reader = useReader();
   return (
     <form className="grid max-w-2xl gap-4" noValidate onSubmit={(e) => { e.preventDefault(); void run(async () => { await api('PUT', '/picks', { text }); onDone(); }); }}>
-      <Area label="What are you looking for?" rows={4} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} error={fields.text} hint={`City, price, room, food, dates, and what you want nearby. ${reader ?? ''}`} />
+      <Area label="What are you looking for?" rows={4} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} error={fields.text} hint={`City, price, room, food, dates, and what you want nearby. ${READER}`} />
       {error && !fields.text && <Note tone="bad">{error}</Note>}
       <div className="flex flex-wrap gap-3"><Button type="submit" disabled={busy}>{busy ? 'Reading…' : saved ? 'Save' : 'Pick homes for me'}</Button>{onCancel && <Button look="line" onClick={onCancel}>Cancel</Button>}</div>
     </form>

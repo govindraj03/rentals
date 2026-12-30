@@ -28,3 +28,4 @@ Disallow: /roommates
 Disallow: /picks
 Disallow: /saved
 Disallow: /profile
+Disallow: /reset-password

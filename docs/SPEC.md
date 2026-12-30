@@ -50,6 +50,8 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 - **Roommate:** tenant, on or off, gender, who may see them, city, areas, budget, moving date, food, smoking, hours, a few words, and company, college and hometown if they chose to use them
 - **Match:** the pair, who asked, and yes or no
 - **Wish:** tenant, what they said they want, the filters read from it, and what couldn't be filtered
+- **Alert:** a tenant waiting for a bed at a full home. Used once, then removed
+- **Not for me:** a tenant and a home that shouldn't be picked for them
 - **Report:** what it is about, who sent it, reason, when it was dealt with
 - **Audit log:** who, what, which record, when
 
@@ -81,6 +83,15 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 - Anyone can say what they want in their own words. Code built into the site reads it on our own server and turns it into the ordinary filters below, which the person can see and change. It says so when it can't read anything useful.
 - What people type, and their details, are never sent to an outside AI service. The site doesn't call this AI on screen.
 - Reading someone's words only sets filters. It never writes or changes facts about a home.
+- Five built-in agents live in `apps/api/src/agents`. Each has one job and works by itself, alongside the others:
+  - **Reader:** turns a person's own words into filters, and names what can't be filtered.
+  - **Suggester:** studies the homes on the site and suggests filters. With few results it says what to give up and how many homes that brings. With many it says what to add, from what the homes have in common, how often homes are saved or visited (totals only, never who), and the tenant's own saved and visited homes. It never suggests giving up who can stay.
+  - **Picker:** chooses homes for each tenant and says what fits and what doesn't.
+  - **Bed watcher:** emails the tenants waiting for a home the moment a bed there is free. Full homes leave the free-bed list by themselves.
+  - **Privacy guard:** refuses phone numbers and emails in messages, visit notes, listings and reviews, and takes them out of what people ask for.
+- They are fixed rules and counts over our own data, not a language model, so they don't chat and don't learn by themselves.
+- A pick must meet at least half of what was asked and cost at most half as much again. "Not for me" hides a home from picks, not from search, and can be undone.
+- Reviews don't show the tenant's name. AI companies' readers that say who they are get refused, and search engines are asked to leave everyone's own pages alone.
 - A tenant can keep what they asked for, and homes that suit it are picked for them, best fit first. Each pick says what fits and what doesn't, taken only from the listing. Picks change by themselves as beds fill and free up. The tenant can change or delete what they saved at any time.
 - Changing a password logs out the person's other devices.
 - Owners can also mark one bed filled or vacated for people who came or left outside RentTent. This does not send the PG back for review.

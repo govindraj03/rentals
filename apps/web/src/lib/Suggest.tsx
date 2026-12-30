@@ -11,7 +11,7 @@ export function Suggest({ filters, onPick }: { filters: string; onPick: (set: Re
       <h3 className="mb-2">Try this</h3>
       <ul className="flex flex-wrap gap-2.5">{data.map((s) => (
         <li key={JSON.stringify(s.set)}><button type="button" onClick={() => onPick(s.set)} className="min-h-11 rounded-2xl border border-soft bg-white px-4 py-2 text-left leading-snug hover:border-ink hover:bg-leaf">
-          <span className="font-medium">{s.label}</span><br /><span className="text-soft">{s.why}</span></button></li>
+          <span className="font-medium">{s.label}</span><br /><span className="text-soft">Shows {s.why}</span></button></li>
       ))}</ul>
     </section>
   );
