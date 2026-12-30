@@ -116,6 +116,7 @@ model User {
   messages   Message[]
   roommate   Roommate?
   wish       Wish?
+  notFor     NotForMe[]
 }
 
 model Session {
@@ -172,6 +173,7 @@ model Property {
   visits   Visit[]
   savedBy  SavedProperty[]
   chats    Chat[]
+  notFor   NotForMe[]
 
   @@index([status, city, locality])
   @@index([ownerId])
@@ -433,4 +435,15 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// A home a tenant said isn't for them, so it stops being picked. Bringing it back deletes the row.
+model NotForMe {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([userId, propertyId])
 }

@@ -6,7 +6,7 @@ import type { SessionUser } from '../auth/sessions';
 import { Db } from '../common/prisma';
 import { isoDay, today, Valid } from '../common/validate';
 import { Filters, type FiltersInput } from './filters';
-import { fit } from './fit';
+import { bestRoom, byFit } from './fit';
 import { allIn, isPublic } from './rules';
 
 const Compare = z.strictObject({ ids: z.string().max(200).transform((s) => [...new Set(s.split(',').filter(Boolean))]).refine((l) => l.length > 0 && l.length <= 3, 'Compare up to 3 homes.') });
@@ -54,17 +54,15 @@ export class PublicService {
       .sort((a, b) => Number(b.room.availableBeds > 0) - Number(a.room.availableBeds > 0) || a.room.allInPaise - b.room.allInPaise);
   }
 
-  /** Homes that suit what a tenant said, best first. A home that misses something is still shown, and says what. */
-  async picks(f: FiltersInput) {
+  /** Homes that suit what a tenant said, best first, without the ones they said aren't for them. A pick that misses something says what. */
+  async picks(f: FiltersInput, userId: string) {
     // Another city, or a home that wouldn't accept them, is no use however well the rest fits.
     const not = f.gender === 'WOMEN' ? 'MEN' as const : f.gender === 'MEN' ? 'WOMEN' as const : undefined;
-    const rows = await this.db.property.findMany({ where: { ...isPublic(), city: f.city, ...(not && { genderType: { not } }) }, select: { ...card, amenities: true } });
+    const rows = await this.db.property.findMany({ where: { ...isPublic(), city: f.city, ...(not && { genderType: { not } }), notFor: { none: { userId } } }, select: { ...card, amenities: true } });
     return rows.flatMap((p) => {
-      const all = searchable(p);
-      const rooms = priced(p).map((room) => ({ room, ...fit({ ...p, all }, room, f) })).sort((a, b) => b.score - a.score || a.room.allInPaise - b.room.allInPaise);
-      const base = toCard(p);
-      return base && rooms[0].good.length ? [{ ...rooms[0], card: { ...base, room: rooms[0].room } }] : [];
-    }).sort((a, b) => b.score - a.score || a.room.allInPaise - b.room.allInPaise).slice(0, 12).map(({ card: c, good, off }) => ({ card: c, good, off }));
+      const best = bestRoom({ ...p, all: searchable(p) }, priced(p), f), base = toCard(p);
+      return best && base ? [{ ...best, card: { ...base, room: best.room } }] : [];
+    }).sort((a, b) => byFit(a, b) || a.card.id.localeCompare(b.card.id)).slice(0, 12).map(({ card: c, good, off, more }) => ({ card: c, good, off, more }));
   }
 
   async get(id: string) {
