@@ -19,7 +19,7 @@ export default defineConfig({
   webServer: {
     command: 'node dist/scripts/seed.js && node dist/main.js',
     cwd: 'apps/api',
-    env: { ...process.env as Record<string, string>, PORT: port, WEB_ORIGIN: url, WEB_DIST: '../web/dist', ANTHROPIC_API_KEY: '' },
+    env: { ...process.env as Record<string, string>, PORT: port, WEB_ORIGIN: url, WEB_DIST: '../web/dist' },
     url: `${url}/api/health`,
   },
 });

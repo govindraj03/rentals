@@ -20,11 +20,6 @@ const schema = z.object({
   RESEND_API_KEY: optional,
   // For example: RentTent <hello@your-domain.in>
   EMAIL_FROM: optional,
-  // Turns on AI search. Without it nothing is sent to an AI service and nothing is charged.
-  ANTHROPIC_API_KEY: optional,
-  AI_MODEL: optional.transform((v) => v ?? 'claude-opus-5-6'),
-  // The most questions a day that go to AI. After that, searches are read without it.
-  AI_DAILY_LIMIT: z.coerce.number().int().min(0).default(200),
   // Folder of the built website. When set, this server hosts the website too.
   WEB_DIST: z.string().optional(),
 }).refine((e) => !e.RESEND_API_KEY === !e.EMAIL_FROM, { path: ['EMAIL_FROM'], message: 'and RESEND_API_KEY must be set together' });
@@ -33,7 +28,7 @@ const parsed = schema.safeParse({
   ...process.env,
   // Render tells the server its own address. WEB_ORIGIN wins once there is a custom domain.
   WEB_ORIGIN: process.env.WEB_ORIGIN || process.env.RENDER_EXTERNAL_URL,
-  ...(process.env.NODE_ENV === 'test' && { LINK_SECRET: 'test-only-secret-test-only-secret', ANTHROPIC_API_KEY: '' }),
+  ...(process.env.NODE_ENV === 'test' && { LINK_SECRET: 'test-only-secret-test-only-secret' }),
 });
 if (!parsed.success) {
   // Names only, never values.

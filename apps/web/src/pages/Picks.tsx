@@ -7,7 +7,7 @@ import type { PgCard } from '../lib/types';
 import { Area, Button, Empty, Failed, LinkButton, Loading, Note, Page, TextButton, Tick, useAction } from '../lib/ui';
 
 export type Pick = { card: PgCard; good: string[]; off: string[]; more: number };
-export type MyPicks = { wish: { text: string; missed: string[]; by: 'AI' | 'WORDS'; filters: Record<string, string> } | null; picks: Pick[] };
+export type MyPicks = { wish: { text: string; missed: string[]; filters: Record<string, string> } | null; picks: Pick[] };
 
 /** The homes picked for someone, each with a way to say it isn't for them. `onChange` loads the picks again. */
 export function PickCards({ picks, onChange }: { picks: Pick[]; onChange: () => void }) {

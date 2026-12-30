@@ -4,12 +4,12 @@ import type { FiltersInput } from './filters';
 export type Home = { locality: string; pinCode: string; nearby: string[]; genderType: GenderType | null; food: Food | null; kind: PropertyKind; furnishing: Furnishing | null; amenities: string[]; all: string };
 export type Room = { sharing: number; ac: boolean; allInPaise: number; availableBeds: number; freeOn: string[] };
 
-const rupees = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
-const SHARING = ['', 'Single room', 'Two sharing', 'Three sharing', 'Four sharing'];
-const GENDER = { WOMEN: 'Women only', MEN: 'Men only', COLIVING: 'Co-living' };
-const FOOD = { NONE: 'No food', VEG: 'Veg food', BOTH: 'Veg and non-veg food' };
-const KIND = { PG: 'Shared home', HOSTEL: 'Hostel', BHK1: '1 BHK flat', BHK2: '2 BHK flat', BHK3: '3 BHK flat', HOUSE: 'Independent house' };
-const FURNISHING = { FULL: 'Fully furnished', SEMI: 'Semi-furnished', NONE: 'Unfurnished' };
+export const rupees = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+export const SHARING = ['', 'Single room', 'Two sharing', 'Three sharing', 'Four sharing'];
+export const GENDER = { WOMEN: 'Women only', MEN: 'Men only', COLIVING: 'Co-living' };
+export const FOOD = { NONE: 'No food', VEG: 'Veg food', BOTH: 'Veg and non-veg food' };
+export const KIND = { PG: 'Shared home', HOSTEL: 'Hostel', BHK1: '1 BHK flat', BHK2: '2 BHK flat', BHK3: '3 BHK flat', HOUSE: 'Independent house' };
+export const FURNISHING = { FULL: 'Fully furnished', SEMI: 'Semi-furnished', NONE: 'Unfurnished' };
 /** The most reasons of each sort on a card, so it stays readable on a phone. */
 const SHOWN = 3;
 
@@ -25,7 +25,7 @@ function otherFood(wanted: Food, has: Food | null) {
 }
 
 /**
- * What fits and what doesn't, from the listing's own facts. No AI writes these, so nothing here can be made up.
+ * What fits and what doesn't, from the listing's own facts. Nobody writes these by hand, so nothing here can be made up.
  *
  * Each wish counts 3 (price, a bed in time, area, place, who can stay, facilities) or 2 (the rest), and `missed` adds up what this room lacks.
  * A room is a pick only if it meets at least half of what was asked, and costs no more than half as much again. Otherwise this is null.

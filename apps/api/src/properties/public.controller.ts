@@ -6,7 +6,9 @@ import type { SessionUser } from '../auth/sessions';
 import { Db } from '../common/prisma';
 import { isoDay, today, Valid } from '../common/validate';
 import { Filters, type FiltersInput } from './filters';
+import { type Studied, suggest } from '../ask/suggest';
 import { bestRoom, byFit } from './fit';
+import { homeFits, roomFits } from './match';
 import { allIn, isPublic } from './rules';
 
 const Compare = z.strictObject({ ids: z.string().max(200).transform((s) => [...new Set(s.split(',').filter(Boolean))]).refine((l) => l.length > 0 && l.length <= 3, 'Compare up to 3 homes.') });
@@ -30,9 +32,11 @@ const priced = (p: Row) => p.rooms.map(({ openings, ...r }) => ({
 /** Everything the word search looks through. */
 const searchable = (p: Row) => [p.name, p.address, p.locality, p.city, p.pinCode, ...p.nearby].join(' ').toLowerCase();
 
+const facts = (p: Row & { amenities: string[] }) => ({ ...p, all: searchable(p), rooms: priced(p) });
+
 /** A home matches when one room type meets every filter. That room is the one the card shows. */
 function toCard(p: Row, f: FiltersInput = {}) {
-  const fits = priced(p).filter((r) => (!f.sharing || r.sharing === f.sharing) && (!f.ac || r.ac) && (!f.available || r.availableBeds > 0) && (!f.by || r.availableBeds > 0 || (r.freeOn[0] !== undefined && r.freeOn[0] <= f.by)) && (!f.min || r.allInPaise >= f.min * 100) && (!f.max || r.allInPaise <= f.max * 100));
+  const fits = priced(p).filter((r) => roomFits(r, f));
   const room = fits.find((r) => r.availableBeds > 0) ?? fits[0];
   if (!room) return null;
   return {
@@ -47,11 +51,20 @@ export class PublicService {
 
   async search(f: FiltersInput) {
     // Prices are worked out here, not in the database. Fine for a pilot; move to SQL past about a thousand homes.
-    const rows = await this.db.property.findMany({ where: { ...isPublic(), city: f.city, locality: f.locality, genderType: f.gender, food: f.food, kind: f.kind, furnishing: f.furnishing, ...(f.has && { amenities: { hasEvery: f.has } }) }, select: card });
-    const words = f.q?.toLowerCase().split(/[\s,]+/).filter(Boolean) ?? [];
-    const says = (p: Row) => { const all = searchable(p); return words.every((w) => all.includes(w)); };
-    return rows.filter(says).flatMap((p) => toCard(p, f) ?? [])
+    const rows = await this.db.property.findMany({ where: { ...isPublic(), city: f.city, locality: f.locality, genderType: f.gender, food: f.food, kind: f.kind, furnishing: f.furnishing, ...(f.has && { amenities: { hasEvery: f.has } }) }, select: { ...card, amenities: true } });
+    return rows.filter((p) => homeFits(facts(p), f)).flatMap((p) => toCard(p, f) ?? [])
       .sort((a, b) => Number(b.room.availableBeds > 0) - Number(a.room.availableBeds > 0) || a.room.allInPaise - b.room.allInPaise);
+  }
+
+  /** Suggestions from every live home, how often each was saved or visited, and this tenant's own saved and visited homes. */
+  async suggest(f: FiltersInput, userId?: string) {
+    const by = { some: { userId } }, met = { some: { tenantId: userId } };
+    const [rows, mine] = await Promise.all([
+      this.db.property.findMany({ where: isPublic(), select: { ...card, amenities: true, _count: { select: { savedBy: true, visits: true } } } }),
+      userId ? this.db.property.findMany({ where: { OR: [{ savedBy: by }, { visits: met }] }, select: { id: true } }) : [],
+    ]);
+    const homes: Studied[] = rows.map((p) => ({ ...facts(p), interest: p._count.savedBy + 2 * p._count.visits }));
+    return suggest(homes, f, homes.filter((h) => mine.some((m) => m.id === h.id)));
   }
 
   /** Homes that suit what a tenant said, best first, without the ones they said aren't for them. A pick that misses something says what. */
@@ -73,11 +86,12 @@ export class PublicService {
     if (!p) throw new NotFoundException('This home isn’t listed right now.');
     const reviews = await this.db.review.findMany({
       where: { status: 'PUBLISHED', moveIn: { visit: { propertyId: id } } }, orderBy: { createdAt: 'desc' },
-      select: { id: true, cleanliness: true, food: true, safety: true, owner: true, value: true, facilities: true, maintenance: true, location: true, deposit: true, text: true, createdAt: true, moveIn: { select: { date: true, visit: { select: { tenant: { select: { name: true } } } } } } },
+      select: { id: true, cleanliness: true, food: true, safety: true, owner: true, value: true, facilities: true, maintenance: true, location: true, deposit: true, text: true, createdAt: true, moveIn: { select: { date: true } } },
     });
     return {
       ...p, rooms: priced(p), owner: { name: p.owner.name.split(' ')[0], since: p.owner.createdAt },
-      reviews: reviews.map(({ moveIn, ...r }) => ({ ...r, movedInOn: moveIn.date, by: moveIn.visit.tenant.name.split(' ')[0] })),
+      // No name: only that home's owner and our team may know who lived there.
+      reviews: reviews.map(({ moveIn, ...r }) => ({ ...r, movedInOn: moveIn.date })),
     };
   }
 

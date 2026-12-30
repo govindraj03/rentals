@@ -1,7 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { AskService } from '../src/ask/ask';
 import { AuthService } from '../src/auth/auth.service';
 import { limits } from '../src/common/limits';
 import { type Ctx, newPerson, PASSWORD, startApp } from './app';
@@ -148,43 +146,29 @@ describe('visitors with an IPv6 address', () => {
   });
 });
 
-describe('AI cost and privacy', () => {
-  let service: AskService, sent: string[];
-  beforeAll(() => { ctx.app.set('trust proxy', true); service = ctx.app.get(AskService); });
-  beforeEach(() => {
-    sent = [];
-    service.client = new Anthropic({ apiKey: 'test-key', fetch: (async (_url: string, init: RequestInit) => {
-      sent.push(init.body as string);
-      await new Promise((r) => setTimeout(r, 20));
-      const text = JSON.stringify({ city: 'Kochi', locality: null, max: null, min: null, sharing: null, gender: null, food: null, ac: false, available: false, kind: null, furnishing: null, has: [], by: null, q: null, missed: [] });
-      return new Response(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: 'test', stop_reason: 'end_turn', stop_sequence: null, content: [{ type: 'text', text }], usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200, headers: { 'content-type': 'application/json' } });
-    }) as typeof fetch });
-  });
-  afterAll(() => { ctx.app.set('trust proxy', 0); service.client = null; service.dailyLimit = 200; });
-  const ask = (ip: string, text: string) => request(ctx.http).post('/api/ask').set('x-forwarded-for', ip).send({ text });
-
-  test('one visitor can’t use up the day for everyone, whichever page they use, and still gets an answer', async () => {
-    service.dailyLimit = 50;
-    for (let i = 0; i < 4; i++) await ask('198.51.100.1', `Kochi first ${i}`).expect(200);
-    for (let i = 0; i < 4; i++) await tenant.put('/api/picks').set('x-forwarded-for', '198.51.100.1').send({ text: `Kochi second ${i}` }).expect(200);
-    expect(sent).toHaveLength(5);
-    expect((await ask('198.51.100.1', 'Kochi third').expect(200)).body.by).toBe('WORDS');
-    expect((await ask('198.51.100.2', 'Kochi fourth').expect(200)).body.by).toBe('AI');
-  });
-
-  test('many questions at once don’t pass the daily limit', async () => {
-    service.dailyLimit = 20;
-    const before = sent.length;
-    await Promise.all(Array.from({ length: 30 }, (_, i) => ask(`203.0.113.${i}`, `Kochi burst ${i}`).expect(200)));
-    expect(sent.length - before).toBeLessThanOrEqual(20);
-  });
-
-  test('numbers in any form stay here, and aren’t kept with the picks', async () => {
-    service.dailyLimit = 1000;
-    const { body } = await tenant.put('/api/picks').set('x-forwarded-for', '198.51.100.9').send({ text: 'Kochi from 9-1-2027 under 9,500, call ९८७६५४३२१० or 98765,43210 or me at gmail dot com' }).expect(200);
-    for (const text of [sent[0], JSON.stringify(body.wish), JSON.stringify(await ctx.db.wish.findUnique({ where: { userId: tenant.user.id } }))]) {
+describe('privacy of what people type', () => {
+  test('numbers in any form aren’t kept with the picks', async () => {
+    const { body } = await tenant.put('/api/picks').send({ text: 'Kochi from 9-1-2027 under 9,500, call ९८७६५४३२१० or 98765,43210 or me at gmail dot com' }).expect(200);
+    for (const text of [JSON.stringify(body.wish), JSON.stringify(await ctx.db.wish.findUnique({ where: { userId: tenant.user.id } }))]) {
       expect(text).toContain('9-1-2027 under 9,500');
       expect(text).not.toMatch(/43210|९८७|gmail/);
     }
+  });
+
+  test('reading, picking and suggesting never call another server', async () => {
+    const out = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('No outside calls'));
+    await request(ctx.http).post('/api/ask').send({ text: 'single room in Kochi' }).expect(200);
+    await tenant.put('/api/picks').send({ text: 'single room in Kochi' }).expect(200);
+    await request(ctx.http).get('/api/suggest?city=Kochi').expect(200);
+    expect(out).not.toHaveBeenCalled();
+    out.mockRestore();
+  });
+
+  test.each(['Mozilla/5.0 (compatible; GPTBot/1.2)', 'ClaudeBot/1.0', 'PerplexityBot/1.0'])('the AI reader "%s" is refused', async (agent) => {
+    await request(ctx.http).get('/api/properties').set('User-Agent', agent).expect(403);
+  });
+  test('ordinary browsers are let in, and answers aren’t kept or listed by search engines', async () => {
+    const { headers } = await request(ctx.http).get('/api/properties').set('User-Agent', 'Mozilla/5.0 (Linux; Android 15) Chrome/143.0').expect(200);
+    expect(headers).toMatchObject({ 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' });
   });
 });

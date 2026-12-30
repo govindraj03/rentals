@@ -8,7 +8,7 @@ import { AskController, AskService } from './ask/ask';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
 import { Sessions } from './auth/sessions';
-import { limits } from './common/limits';
+import { limits, visitor } from './common/limits';
 import { ChatsController } from './chats/chats.controller';
 import { ChatsService } from './chats/chats.service';
 import { Live, LiveController } from './common/live';
@@ -33,6 +33,7 @@ import { VisitsService } from './visits/visits.service';
     MailModule,
     ThrottlerModule.forRoot({
       throttlers: [{ ttl: 60_000, limit: 300 }],
+      getTracker: (req) => visitor((req as { ip?: string }).ip),
       errorMessage: 'Too many tries. Wait a few minutes and try again.',
       skipIf: () => !limits.on,
     }),

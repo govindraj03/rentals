@@ -392,8 +392,7 @@ test('someone says what they want, sees it as filters, and keeps homes picked fo
   await page.getByRole('button', { name: 'Find it for me' }).click();
   await expect(page).toHaveURL(/locality=Nagavara/);
   await expect(page.getByLabel('Locality')).toHaveValue('Nagavara');
-  // No key is set here, so the page must not claim that AI read it.
-  await expect(page.getByText('We set the filters from the words we knew.')).toBeVisible();
+  await expect(page.getByText('We set the filters from what you wrote.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Demo: Rain Tree House' })).toBeVisible();
   await good(page);
   await page.getByRole('link', { name: 'Keep picking homes like this for me' }).click();

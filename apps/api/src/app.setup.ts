@@ -7,6 +7,9 @@ import { isIP } from 'node:net';
 import { join, resolve } from 'node:path';
 import { env, isProduction } from './common/env';
 
+/** The same names as in apps/web/public/robots.txt. */
+const AI_READERS = /GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|CCBot|Google-Extended|PerplexityBot|Perplexity-User|Bytespider|Amazonbot|Applebot-Extended|meta-externalagent|cohere-ai/i;
+
 /** Shared by the real server and the tests, so tests run with the same protections. */
 export function setup(app: NestExpressApplication) {
   app.set('trust proxy', env.TRUST_PROXY);
@@ -28,11 +31,13 @@ export function setup(app: NestExpressApplication) {
       },
     },
   }));
+  // Most AI companies' readers say who they are. The site isn't theirs to read. One that lies about its name still sees only public pages.
+  app.use((req: Request, res: Response, next: NextFunction) => { if (AI_READERS.test(req.get('user-agent') ?? '')) res.status(403).send('AI readers are not allowed.'); else next(); });
   // PostgreSQL can't look up text with a null character, so refuse it here instead of failing later.
   app.use((req: Request, res: Response, next: NextFunction) => { if (/%00/.test(req.url)) res.status(400).json({ message: 'That address isn’t valid.' }); else next(); });
   app.use(cookieParser());
   // Answers can differ by who is signed in, so nothing under /api is cached unless a route says so.
-  app.use('/api', (_req: Request, res: Response, next: NextFunction) => { res.set('Cache-Control', 'no-store'); next(); });
+  app.use('/api', (_req: Request, res: Response, next: NextFunction) => { res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); next(); });
 
   if (env.WEB_DIST) {
     const dist = resolve(env.WEB_DIST);

@@ -5,6 +5,7 @@ import { Ask, type Asked } from '../lib/Ask';
 import { CITIES, cityOf } from '../lib/cities';
 import { AMENITIES, FURNISHING, KIND, plural, rupees, today } from '../lib/format';
 import { Cards } from '../lib/pg';
+import { Suggest } from '../lib/Suggest';
 import { useSession } from '../lib/session';
 import type { PgCard } from '../lib/types';
 import { Button, Check, Choice, Empty, Failed, Field, Loading, onSubmit, Select, Sheet, TextButton, useTitle } from '../lib/ui';
@@ -70,7 +71,7 @@ export function Search() {
       </form>
       <Ask key={asked?.text} start={asked?.text} className="mt-4" />
       {asked && <div role="status" className="mt-4 rounded-3xl bg-leaf px-5 py-4">
-        <p>{asked.by === 'AI' ? 'AI set the filters from what you wrote.' : 'We set the filters from the words we knew.'} Check them, and change any that are wrong.</p>
+        <p>We set the filters from what you wrote. Check them, and change any that are wrong.</p>
         {asked.missed.length > 0 && <p className="mt-1">We can’t filter by: {asked.missed.join(', ')}. Ask the owner on your visit.</p>}
         {user?.role === 'TENANT' && <p className="mt-1"><Link className="font-medium underline underline-offset-4" to="/picks" state={{ text: asked.text }}>Keep picking homes like this for me</Link></p>}
       </div>}
@@ -79,6 +80,7 @@ export function Search() {
         <section className="mt-6 lg:mt-0"><h2 className="sr-only">Results</h2>
           <div className="flex min-h-11 items-center justify-between gap-4"><p role="status">{loading ? 'Finding homes…' : error ? '' : !data?.length ? count : freeOnly ? `${count} with a free bed now, lowest price first` : `${count}, ${free || 'none'} with a free bed now. ${free && free < data.length ? 'Those come first, then lowest price' : 'Lowest price first'}`}</p>{active.length > 0 && <TextButton className="flex-none" onClick={clear}>Clear filters</TextButton>}</div>
           <div className="mb-5 w-fit rounded-2xl border border-soft bg-white px-4 has-checked:border-ink has-checked:bg-leaf"><Check label="Only homes with a free bed now" checked={freeOnly} onChange={(e) => set('available', e.target.checked ? '1' : '')} /></div>
+          <Suggest filters={new URLSearchParams(active).toString()} onPick={(changes) => setParams((old) => { const p = new URLSearchParams(old); for (const [k, v] of Object.entries(changes)) if (v) p.set(k, v); else p.delete(k); return p; }, { replace: true })} />
           {error ? <Failed error={error} retry={reload} /> : !data ? <Loading what="Finding homes" /> : data.length ? <div className={loading ? 'opacity-60' : ''}><Cards pgs={data} /></div>
             : <Empty title="No home fits all of that"><p>Try a higher price, a nearby locality or fewer filters.</p>{freeOnly && <Button look="line" onClick={() => set('available', '')}>Include homes that are full</Button>}{active.length > 0 && <Button onClick={clear}>Clear filters</Button>}</Empty>}
         </section>

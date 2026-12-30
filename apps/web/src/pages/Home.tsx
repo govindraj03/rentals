@@ -63,7 +63,7 @@ export function Home() {
       <section className="mx-auto max-w-6xl px-4 pt-14 pb-12 md:px-6 md:pt-24 md:pb-20">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><h2>Homes with free beds</h2><LinkButton look="line" to="/search">See all homes</LinkButton></div>
         {error ? <Failed error={error} retry={reload} /> : !data ? <Loading what="Finding homes" /> : data.length ? <Cards pgs={data.slice(0, 6)} />
-          : <Empty title="No homes are live yet">We list a home only after we check its trade licence. Please look again soon.</Empty>}
+          : <Empty title="No beds are free right now">This changes by itself when a bed frees up. On a full home, you can ask us to tell you.</Empty>}
       </section>
 
       <section className="mx-auto max-w-6xl md:px-6">

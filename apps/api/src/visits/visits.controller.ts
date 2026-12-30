@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Post, Put } from '@nestjs/commo
 import { z } from 'zod';
 import { Me, Only } from '../auth/access';
 import type { SessionUser } from '../auth/sessions';
+import { hasContact } from '../common/contacts';
 import { Limit } from '../common/limits';
 import { isoDate, text, today, Valid } from '../common/validate';
 import { VisitsService } from './visits.service';
@@ -9,7 +10,7 @@ import { VisitsService } from './visits.service';
 const Ask = z.strictObject({
   propertyId: z.string().max(40), roomTypeId: z.string({ error: 'Choose a room type.' }).min(1, 'Choose a room type.').max(40),
   startsAt: z.iso.datetime({ offset: true, error: 'Choose a day and time.' }).transform((s) => new Date(s)),
-  notes: z.string().trim().max(500, 'Keep your note under 500 characters.').default(''),
+  notes: z.string().trim().max(500, 'Keep your note under 500 characters.').refine((s) => !hasContact(s), 'Leave out phone numbers and emails. Yours is shared once the visit is confirmed.').default(''),
 });
 const Answer = z.enum(['confirm', 'decline', 'cancel', 'complete', 'no-show']);
 const MoveInForm = z.strictObject({
@@ -19,7 +20,7 @@ const MoveInForm = z.strictObject({
 const Leaving = z.strictObject({ date: isoDate('the leaving date').refine((d) => d >= today() && d <= today(365), 'Choose a date in the next 12 months.').nullable() });
 const stars = z.number({ error: 'Choose a rating from 1 to 5.' }).int().min(1, 'Choose a rating from 1 to 5.').max(5);
 const ReviewForm = z.strictObject({ cleanliness: stars, food: stars.nullable(), safety: stars, owner: stars, value: stars,
-  facilities: stars, maintenance: stars, location: stars, deposit: stars.nullable(), text: text('your review', 20, 1500) });
+  facilities: stars, maintenance: stars, location: stars, deposit: stars.nullable(), text: text('your review', 20, 1500).refine((s) => !hasContact(s), 'Leave out phone numbers and emails. Everyone can read a review.') });
 export type AskInput = z.infer<typeof Ask>;
 export type Move = z.infer<typeof Answer>;
 export type MoveInInput = z.infer<typeof MoveInForm>;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onChange } from './live';
 
 export class ApiError extends Error {
@@ -30,9 +30,11 @@ export const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'That
 export function useGet<T>(path: string | null, live = false) {
   const [state, setState] = useState<{ path?: string; data?: T; error?: ApiError }>({});
   const [turn, setTurn] = useState({ quiet: false });
+  const flight = useRef({ busy: false, again: false });
   useEffect(() => {
     if (path === null) return;
     let current = true;
+    flight.current = { busy: true, again: false };
     api<T>('GET', path).then(
       (data) => { if (current) setState({ path, data }); },
       (error: ApiError) => {
@@ -43,10 +45,16 @@ export function useGet<T>(path: string | null, live = false) {
           return turn.quiet && had && error.status !== 401 && error.status !== 404 ? old : { path, error, data: had ? old.data : undefined };
         });
       },
-    );
+    ).finally(() => {
+      if (!current) return;
+      const { again } = flight.current;
+      flight.current = { busy: false, again: false };
+      if (again) setTurn({ quiet: true });
+    });
     return () => { current = false; };
   }, [path, turn]);
   const reload = useCallback(() => setTurn({ quiet: false }), []);
-  useEffect(() => (live ? onChange(() => setTurn({ quiet: true })) : undefined), [live]);
+  // A change that arrives while an answer is loading waits for it. Starting over each time could mean never finishing on a slow phone.
+  useEffect(() => (live ? onChange(() => { if (flight.current.busy) flight.current.again = true; else setTurn({ quiet: true }); }) : undefined), [live]);
   return { data: state.data, error: state.path === path ? state.error : undefined, loading: state.path !== path, reload };
 }

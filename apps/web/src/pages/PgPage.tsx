@@ -132,7 +132,7 @@ function Detail({ pg, reload }: { pg: Pg; reload: () => void }) {
           <Section title="Reviews">
             {!pg.reviews.length ? <p>No reviews yet. Only people who moved in through RentTent can write one.</p> : (
               <ul className="grid gap-8">{pg.reviews.map((r) => (
-                <li key={r.id}><p><strong>{r.by}</strong>, moved in {day(r.movedInOn)}</p>
+                <li key={r.id}><p><strong>A tenant who lived here</strong>, moved in {day(r.movedInOn)}</p>
                   <p className="my-2 max-w-prose whitespace-pre-line">{r.text}</p>
                   <p className="flex flex-wrap gap-x-4 text-soft">{RATINGS.filter(([k]) => r[k] !== null).map(([k, label]) => <span key={k}>{label} {r[k]} out of 5</span>)}</p>{user?.role !== 'ADMIN' && <Report kind="REVIEW" id={r.id} label="Report this review" title="Report a review" />}</li>
               ))}</ul>

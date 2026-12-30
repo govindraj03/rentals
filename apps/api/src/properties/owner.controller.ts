@@ -5,6 +5,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { z } from 'zod';
 import { Me, Only } from '../auth/access';
 import type { SessionUser } from '../auth/sessions';
+import { hasContact } from '../common/contacts';
 import { Limit } from '../common/limits';
 import { isoDate, paise, text, today, Valid } from '../common/validate';
 import { OwnerService } from './owner.service';
@@ -24,6 +25,10 @@ const Details = z.strictObject({
   amenities: z.array(text('the amenity', 2, 40)).max(20), houseRules: long('the house rules', 1000),
   noticeDays: z.number({ error: 'Enter the notice period in days.' }).int().min(0, 'Enter the notice period in days.').max(90, 'The notice period can’t be over 90 days.'),
 }).superRefine((d, ctx) => {
+  // Everyone can read these. The owner's number is shared only once a visit is confirmed.
+  for (const [key, words] of Object.entries({ name: d.name, description: d.description, address: d.address, houseRules: d.houseRules, nearby: (d.nearby ?? []).join('; ') })) {
+    if (hasContact(words)) ctx.addIssue({ code: 'custom', path: [key], message: 'Leave out phone numbers and emails. Yours is shared once a visit is confirmed.' });
+  }
   const city = CITIES[d.city];
   if (d.locality && !city?.areas.includes(d.locality)) ctx.addIssue({ code: 'custom', path: ['locality'], message: city ? `Choose a locality in ${d.city}.` : 'Choose the city first.' });
   if (d.pinCode && city && !d.pinCode.startsWith(city.pin)) ctx.addIssue({ code: 'custom', path: ['pinCode'], message: `PIN codes in ${d.city} start with ${city.pin}.` });

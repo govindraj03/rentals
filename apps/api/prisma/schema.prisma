@@ -380,7 +380,6 @@ model Wish {
   /// The same as the search page's filters
   filters   Json
   missed    String[]
-  byAi      Boolean
   updatedAt DateTime @updatedAt
 }
 

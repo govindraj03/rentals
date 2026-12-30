@@ -16,7 +16,7 @@ export type Photo = { id: string; file: string; takenOn: string; takenBy: 'OWNER
 export type PgCard = {
   id: string; name: string; city: string; locality: string; kind: Kind; genderType: Gender; food: Food; isDemo: boolean; photo?: Photo; room: Room; tradeCheckedAt?: string; otherRooms: number;
 };
-export type Review = { id: string; cleanliness: number; food: number | null; safety: number; owner: number; value: number; facilities: number | null; maintenance: number | null; location: number | null; deposit: number | null; text: string; createdAt: string; movedInOn: string; by: string };
+export type Review = { id: string; cleanliness: number; food: number | null; safety: number; owner: number; value: number; facilities: number | null; maintenance: number | null; location: number | null; deposit: number | null; text: string; createdAt: string; movedInOn: string };
 export type Pg = {
   id: string; name: string; description: string; address: string; city: string; locality: string; pinCode: string; kind: Kind; furnishing: Furnishing | null; nearby: string[]; genderType: Gender; food: Food; amenities: string[]; houseRules: string;
   noticeDays: number; isDemo: boolean; rooms: Room[]; charges: Charge[]; photos: Photo[]; licences: { type: LicenceType; checkedAt: string; expiresOn: string }[]; reviews: Review[]; saved: boolean; alert: boolean; owner: { name: string; since: string };
