@@ -3,6 +3,7 @@ import type { Request } from 'express';
 import { auditTime, defer, filter, finalize, interval, map, merge, type Observable, Subject, takeUntil, tap } from 'rxjs';
 import { Me, Public } from '../auth/access';
 import type { SessionUser } from '../auth/sessions';
+import { visitor } from './limits';
 
 const MAX_OPEN = 1000;
 const MAX_EACH = 40; // Many phones can share one address on a mobile network.
@@ -54,5 +55,5 @@ export class LiveController {
   constructor(private readonly live: Live) {}
   @Public()
   @Sse()
-  listen(@Req() req: Request, @Me() me?: SessionUser) { return this.live.listen(req.ip ?? '', me?.id); }
+  listen(@Req() req: Request, @Me() me?: SessionUser) { return this.live.listen(visitor(req.ip), me?.id); }
 }
