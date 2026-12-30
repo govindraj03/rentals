@@ -99,8 +99,12 @@ export class MatchesService {
     if (!them || them.userId === me.id || !allowed(mine, them)) throw new NotFoundException('That person isn’t looking right now.');
     return them;
   }
-  /** For reports: can this person see that one? */
-  async sees(me: SessionUser, id: string) { return this.two(me, id).then(() => true, () => false); }
+  /** For reports: the user behind these details, if this person may see them. Someone who was told no gets the same answer as for a person who left. */
+  async seen(me: SessionUser, id: string) {
+    const them = await this.two(me, id).catch(() => null);
+    const match = them && await this.db.match.findUnique({ where: { key: pair(me.id, them.userId) } });
+    return match?.status === 'NO' && match.fromId !== me.id ? undefined : them?.userId;
+  }
 
   /** Says yes or no to someone. Two yeses open a chat, whoever was first. */
   async answer(me: SessionUser, id: string, yes: boolean) {
@@ -113,7 +117,9 @@ export class MatchesService {
       if (old?.status === 'NO') throw new NotFoundException('That person isn’t looking right now.');
       if (old?.status === 'YES') throw new ConflictException('You are already talking. See Messages.');
       if (!yes) {
-        await tx.match.upsert({ where: { key }, create: { key, fromId: me.id, toId: them.userId, status: 'NO' }, update: { status: 'NO' } });
+        // "From" is now whoever said no, so only they can still report the other.
+        const no = { fromId: me.id, toId: them.userId, status: 'NO' as const };
+        await tx.match.upsert({ where: { key }, create: { key, ...no }, update: no });
         return { state: 'no' as const, chatId: null };
       }
       if (!old) {
@@ -126,7 +132,8 @@ export class MatchesService {
     });
     if ('asked' in result) this.mailer.send(them.user.email, 'Someone would like to share a home with you', `${first(me.name)} saw your roommate details and would like to talk. Say yes or no.`, '/roommates');
     if (result.chatId) this.mailer.send(them.user.email, `${first(me.name)} said yes`, 'You can now write to each other on RentTent.', `/messages/${result.chatId}`);
-    this.live.tell([me.id, them.userId]);
+    // A no is never announced.
+    this.live.tell(yes ? [me.id, them.userId] : [me.id]);
     return { state: result.state, chatId: result.chatId };
   }
 }

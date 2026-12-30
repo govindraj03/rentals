@@ -21,13 +21,14 @@ export class ReportsService {
   private async sees(me: SessionUser, { kind, targetId: id }: ReportInput) {
     if (kind === 'HOME') return this.db.property.count({ where: { id, ...isPublic() } });
     if (kind === 'CHAT') return this.db.chatMember.count({ where: { chatId: id, userId: me.id } });
-    if (kind === 'PERSON') return me.role === 'TENANT' && await this.matches.sees(me, id);
     return this.db.review.count({ where: { id, status: 'PUBLISHED', moveIn: { visit: { property: { OR: [isPublic(), { ownerId: me.id }] } } } } });
   }
 
   async add(me: SessionUser, body: ReportInput) {
-    if (!await this.sees(me, body)) throw new NotFoundException('That isn’t on RentTent any more.');
-    try { await this.db.report.create({ data: { ...body, byId: me.id } }); } catch (e) {
+    // A person is kept by user id, so deleting their roommate details doesn't hide who was reported.
+    const targetId = body.kind === 'PERSON' ? me.role === 'TENANT' && await this.matches.seen(me, body.targetId) : await this.sees(me, body) && body.targetId;
+    if (!targetId) throw new NotFoundException('That isn’t on RentTent any more.');
+    try { await this.db.report.create({ data: { ...body, targetId, byId: me.id } }); } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException('You have already reported this. We’ll look at it.');
       throw e;
     }
@@ -36,7 +37,11 @@ export class ReportsService {
 
   private async about(r: Report) {
     if (r.kind === 'HOME') return { home: await this.db.property.findUnique({ where: { id: r.targetId }, select: { id: true, name: true, status: true } }) };
-    if (r.kind === 'PERSON') return { person: await this.db.roommate.findUnique({ where: { id: r.targetId }, select: { about: true, user: { select: { name: true, email: true } } } }) };
+    if (r.kind === 'PERSON') {
+      // Reports sent before 30 December 2026 have the id of the roommate details instead.
+      const user = await this.db.user.findFirst({ where: { OR: [{ id: r.targetId }, { roommate: { id: r.targetId } }] }, select: { name: true, email: true, roommate: { select: { about: true } } } });
+      return { person: user && { about: user.roommate?.about ?? '', user: { name: user.name, email: user.email } } };
+    }
     if (r.kind === 'CHAT') {
       // The person who reports a chat is told that we will read this much of it. Nothing else shows an admin a private message.
       const messages = await this.db.message.findMany({ where: { chatId: r.targetId, createdAt: { lte: r.createdAt } }, orderBy: { createdAt: 'desc' }, take: 20, select: { id: true, text: true, createdAt: true, sender: { select: { name: true } } } });
