@@ -36,13 +36,15 @@ export class AuthService {
   async logIn(res: Response, email: string, password: string) {
     const now = Date.now();
     const fail = this.fails.get(email);
-    if (limits.on && fail && fail.until > now && fail.count >= FAILS_ALLOWED) {
+    const count = fail && fail.until > now ? fail.count : 0;
+    if (limits.on && count >= FAILS_ALLOWED) {
       throw new HttpException('Too many wrong passwords. Wait 15 minutes, or reset your password.', 429);
     }
+    // Counted before checking, so many tries at the same moment can't pass the limit. The right password clears it.
+    if (this.fails.size > 10_000) for (const [k, v] of this.fails) if (v.until < now) this.fails.delete(k);
+    this.fails.set(email, { count: count + 1, until: now + FAIL_WINDOW });
     const user = await this.db.user.findUnique({ where: { email } });
     if (!await checkPassword(user?.passwordHash, password) || !user) {
-      if (this.fails.size > 10_000) for (const [k, v] of this.fails) if (v.until < now) this.fails.delete(k);
-      this.fails.set(email, { count: fail && fail.until > now ? fail.count + 1 : 1, until: now + FAIL_WINDOW });
       throw new UnauthorizedException('That email and password don’t match.');
     }
     this.fails.delete(email);
@@ -58,13 +60,16 @@ export class AuthService {
   /** Signs out every other device, in case someone else knew the old password. */
   async changePassword(res: Response, id: string, current: string, password: string) {
     const user = await this.db.user.findUniqueOrThrow({ where: { id }, select: { passwordHash: true } });
-    if (!await checkPassword(user.passwordHash, current)) {
-      throw new BadRequestException({ message: 'That isn’t your current password.', fields: { current: 'That isn’t your current password.' } });
-    }
+    const wrong = () => new BadRequestException({ message: 'That isn’t your current password.', fields: { current: 'That isn’t your current password.' } });
+    if (!await checkPassword(user.passwordHash, current)) throw wrong();
     const passwordHash = await hashPassword(password);
-    await this.db.$transaction([
-      this.db.user.update({ where: { id }, data: { passwordHash } }), this.db.session.deleteMany({ where: { userId: id } }), this.db.passwordReset.deleteMany({ where: { userId: id } }),
-    ]);
+    await this.db.$transaction(async (tx) => {
+      // Only if it is still the password we checked, so of two changes at once the second is refused.
+      const { count } = await tx.user.updateMany({ where: { id, passwordHash: user.passwordHash }, data: { passwordHash } });
+      if (!count) throw wrong();
+      await tx.session.deleteMany({ where: { userId: id } });
+      await tx.passwordReset.deleteMany({ where: { userId: id } });
+    });
     await this.sessions.start(res, id);
   }
 
