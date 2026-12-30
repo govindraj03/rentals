@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { api } from './api';
 import { useSession } from './session';
@@ -12,7 +12,10 @@ export function Report({ kind, id, label, title, extra }: { kind: string; id: st
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
   const { busy, error, fields, run } = useAction();
-  if (sent) return <p role="status">Thank you. A person on our team will read it.</p>;
+  const thanks = useRef<HTMLParagraphElement>(null);
+  // The sheet and its button are gone by now, so the keyboard and the screen reader go to the answer.
+  useEffect(() => { if (sent) thanks.current?.focus(); }, [sent]);
+  if (sent) return <p ref={thanks} tabIndex={-1} role="status">Thank you. A person on our team will read it.</p>;
   return (
     <>
       <TextButton onClick={() => (user ? setOpen(true) : navigate('/login', { state: { from: pathname } }))}>{label}</TextButton>
