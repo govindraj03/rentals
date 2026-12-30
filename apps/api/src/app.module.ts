@@ -19,6 +19,7 @@ import { MailModule } from './mail/mailer';
 import { OwnerController } from './properties/owner.controller';
 import { OwnerService } from './properties/owner.service';
 import { PublicController, PublicService } from './properties/public.controller';
+import { HiddenController } from './properties/hidden';
 import { MatchesController } from './matches/matches.controller';
 import { MatchesService } from './matches/matches.service';
 import { ReportsController, ReportsService } from './reports/reports';
@@ -36,7 +37,7 @@ import { VisitsService } from './visits/visits.service';
       skipIf: () => !limits.on,
     }),
   ],
-  controllers: [HealthController, LiveController, AuthController, OwnerController, FilesController, PublicController, AskController, VisitsController, ChatsController, MatchesController, ReportsController, AdminController, VacancyController],
+  controllers: [HealthController, LiveController, AuthController, OwnerController, FilesController, PublicController, HiddenController, AskController, VisitsController, ChatsController, MatchesController, ReportsController, AdminController, VacancyController],
   providers: [
     Live, { provide: APP_INTERCEPTOR, useExisting: Live },
     Sessions, AuthService, OwnerService, PublicService, AskService, VisitsService, ChatsService, MatchesService, ReportsService, AdminService, VacancyService,
