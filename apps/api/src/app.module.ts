@@ -22,6 +22,7 @@ import { PublicController, PublicService } from './properties/public.controller'
 import { MatchesController } from './matches/matches.controller';
 import { MatchesService } from './matches/matches.service';
 import { ReportsController, ReportsService } from './reports/reports';
+import { VacancyController, VacancyService } from './vacancy/vacancy';
 import { VisitsController } from './visits/visits.controller';
 import { VisitsService } from './visits/visits.service';
 
@@ -35,10 +36,10 @@ import { VisitsService } from './visits/visits.service';
       skipIf: () => !limits.on,
     }),
   ],
-  controllers: [HealthController, LiveController, AuthController, OwnerController, FilesController, PublicController, AskController, VisitsController, ChatsController, MatchesController, ReportsController, AdminController],
+  controllers: [HealthController, LiveController, AuthController, OwnerController, FilesController, PublicController, AskController, VisitsController, ChatsController, MatchesController, ReportsController, AdminController, VacancyController],
   providers: [
     Live, { provide: APP_INTERCEPTOR, useExisting: Live },
-    Sessions, AuthService, OwnerService, PublicService, AskService, VisitsService, ChatsService, MatchesService, ReportsService, AdminService,
+    Sessions, AuthService, OwnerService, PublicService, AskService, VisitsService, ChatsService, MatchesService, ReportsService, AdminService, VacancyService,
     { provide: APP_GUARD, useClass: ThrottlerGuard }, { provide: APP_GUARD, useClass: AccessGuard },
   ],
 })
