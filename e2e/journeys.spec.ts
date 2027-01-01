@@ -445,7 +445,7 @@ test('people are kept out of pages that aren’t theirs', async ({ page }) => {
 });
 
 test('the remaining pages fit and are accessible', async ({ page }) => {
-  for (const path of ['/login', '/signup', '/forgot-password', '/for-owners', '/nope', '/home/nope']) { await page.goto(path); if (path !== '/home/nope') await good(page); else await expect(page.getByRole('heading', { name: 'This home isn’t listed right now' })).toBeVisible(); }
+  for (const path of ['/login', '/signup', '/forgot-password', '/for-owners', '/privacy', '/nope', '/home/nope']) { await page.goto(path); if (path !== '/home/nope') await good(page); else await expect(page.getByRole('heading', { name: 'This home isn’t listed right now' })).toBeVisible(); }
   await logIn(page, 'admin@demo.test');
   for (const path of ['/admin', '/admin/numbers', '/admin/move-ins', '/admin/reviews', '/admin/users', '/admin/log']) { await page.goto(path); await expect(page.getByText('Loading…')).toHaveCount(0); await good(page); }
   await logOut(page);

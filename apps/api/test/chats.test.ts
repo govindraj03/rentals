@@ -1,4 +1,5 @@
 import request from 'supertest';
+import { finishesContact } from '../src/agents/privacy-guard';
 import { type Ctx, startApp } from './app';
 import { at11, live, type Person } from './helpers';
 
@@ -33,10 +34,20 @@ test('a tenant and an owner share one chat about a home, and nobody else can ope
 
 test('numbers and emails wait until the visit is confirmed', async () => {
   for (const text of ['Call 9876543210', 'my number is 98765 43210', '+91-98765-43210', 'write to me@example.test', 'wa.me/x']) await say(tenant, text).expect(400);
+  // In pieces: the message that would finish the number is refused.
+  await say(tenant, 'my no is 98765').expect(201);
+  await say(tenant, 'ok?').expect(201);
+  await say(tenant, '43210').expect(400);
+  await say(tenant, 'four three two one zero').expect(400);
   await say(tenant, 'Is 9500 plus 2500 the full price for 2 people from 10-01-2027?').expect(201);
   expect(JSON.stringify((await owner.get(`/api/chats/${chat}`)).body)).not.toContain(tenant.user.phone);
   await owner.post(`/api/visits/${visit}/confirm`).expect(200);
   await say(tenant, 'Call 9876543210').expect(201);
+});
+
+test('a number in pieces is noticed, and ordinary messages with numbers are not', () => {
+  for (const [earlier, now] of [[['98765'], '43210'], [['98', '76', '54', '32'], '10'], [[...'987654321'], '0'], [['nine eight seven six five', 'hello'], 'then 43210'], [['call me +91', '98765 4'], '3210'], [['९८७६५'], '४३२१०']] as [string[], string][]) expect([earlier, now, finishesContact(earlier, now)]).toEqual([earlier, now, true]);
+  for (const [earlier, now] of [[['98765'], 'thank you'], [['Is 9500 the full price?', 'For 2 people', 'from 15 January'], 'At 10 30 am'], [['8000', '10000'], '12000'], [['I can come at 7 30', 'or 9'], 'on the 14'], [[], '98765'], [['PIN code 560043', 'flat 12'], 'block 4']] as [string[], string][]) expect([earlier, now, finishesContact(earlier, now)]).toEqual([earlier, now, false]);
 });
 
 test('unread messages are counted, and only the first sends an email', async () => {
@@ -90,4 +101,21 @@ test('only the two people are told that a message arrived', async () => {
   expect(them.text).toContain('event: change');
   expect(stranger.text).not.toContain('event: change');
   them.stop.abort(); stranger.stop.abort();
+});
+
+test('a closed report can be made again, and the admin still sees the first one', async () => {
+  const [me, a] = [await ctx.as('TENANT'), admin];
+  const { body: p } = await request(ctx.http).get('/api/properties');
+  const id = (p.items ?? p.pgs ?? p.results ?? p)[0].id as string;
+  const report = (reason: string) => me.post('/api/reports').send({ kind: 'HOME', targetId: id, reason });
+  const mine = async () => ((await a.get('/api/admin/reports')).body as { id: string; reason: string }[]).filter((r) => r.reason.includes('Kettle'));
+  await report('Kettle one is broken').expect(201);
+  await report('Kettle two is broken').expect(409);
+  await a.post(`/api/admin/reports/${(await mine())[0].id}/close`).expect(200);
+  expect(await mine()).toEqual([]);
+  await report('Kettle three is broken').expect(201);
+  const [again, ...more] = await mine();
+  expect(more).toEqual([]);
+  expect(again.reason).toMatch(/^Kettle three is broken[^]*Reported before, on \d{4}-\d\d-\d\d: Kettle one is broken$/);
+  await report('Kettle four is broken').expect(409);
 });

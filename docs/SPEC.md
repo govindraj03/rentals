@@ -33,6 +33,7 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 6. Owner: my PGs, add or edit PG, visit requests
 7. Admin: review queue, PG review, reports, users, pilot numbers
 8. Tenant and owner: messages, profile
+9. How we use your details (draft until a lawyer has checked it)
 
 ## Data
 

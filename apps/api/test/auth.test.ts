@@ -77,6 +77,7 @@ test('password reset works once, ends old sessions and never reveals who has an 
   const token = ctx.mailer.outbox[0].link.split('#')[1];
 
   await post('reset-password', { token, password: 'a brand new password' }).expect(200);
+  expect(ctx.mailer.outbox[0]).toMatchObject({ to: agent.user.email, subject: 'Your RentTent password was changed' });
   await post('reset-password', { token, password: 'a second new password' }).expect(400);
   expect((await agent.get('/api/auth/me')).body.user).toBeNull();
   await post('login', { email: agent.user.email, password: PASSWORD }).expect(401);
@@ -142,4 +143,14 @@ test('an owner’s first home is saved with the account, as a draft only they ca
   await post('signup/owner', { ...person, home }).expect(409);
   expect((await request(ctx.http).get('/api/owner/properties').set('Cookie', cookie)).body).toHaveLength(1);
   await post('signup/tenant', { ...newPerson(), home }).expect(400);
+});
+
+test('a new password is announced by email, and a wrong try isn’t', async () => {
+  const me = await ctx.as('TENANT');
+  const mails = () => ctx.mailer.outbox.filter((m) => m.to === me.user.email && m.subject === 'Your RentTent password was changed');
+  await me.post('/api/auth/password').send({ current: 'not the password', password: 'a brand new password' }).expect(400);
+  expect(mails()).toHaveLength(0);
+  await me.post('/api/auth/password').send({ current: PASSWORD, password: 'a brand new password' }).expect(200);
+  expect(mails()).toHaveLength(1);
+  expect(JSON.stringify(mails())).not.toContain('brand new');
 });

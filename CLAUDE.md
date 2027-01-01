@@ -40,6 +40,7 @@ Do not add Redis, microservices, GraphQL or another framework unless the founder
 
 12. People's details are private. Only the admin sees everything. An owner sees a tenant's contact details only once a visit is confirmed, and visitors never see who saved, visited or reviewed a home. Roommates and the hub show a tenant to other tenants only after that tenant agrees, and never show an exact position.
 13. Anyone except an admin can delete their account (`apps/api/src/auth/leaving.ts`). Everyone else then sees "Deleted account". Who they were is kept in `LeftUser` for safety, and only an admin may read it. The screen says so before they confirm. Never show a left person's details to anyone else.
+14. `/privacy` tells people what we collect, who sees it and what we keep. When that changes in the code, change the page too.
 
 ## Security rules
 

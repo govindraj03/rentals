@@ -64,7 +64,7 @@ export class AuthService {
 
   /** Signs out every other device, in case someone else knew the old password. */
   async changePassword(res: Response, id: string, current: string, password: string) {
-    const user = await this.db.user.findUniqueOrThrow({ where: { id }, select: { passwordHash: true } });
+    const user = await this.db.user.findUniqueOrThrow({ where: { id }, select: { passwordHash: true, email: true } });
     const wrong = () => new BadRequestException({ message: 'That isn’t your current password.', fields: { current: 'That isn’t your current password.' } });
     if (!await checkPassword(user.passwordHash, current)) throw wrong();
     const passwordHash = await hashPassword(password);
@@ -76,6 +76,10 @@ export class AuthService {
       await tx.passwordReset.deleteMany({ where: { userId: id } });
     });
     await this.sessions.start(res, id);
+    this.passwordChanged(user.email);
+  }
+  private passwordChanged(email: string) {
+    this.mailer.send(email, 'Your RentTent password was changed', 'If this was you, there is nothing to do. If it wasn’t, choose a new password now. That logs out everyone else.', '/forgot-password');
   }
 
   /** Always looks the same to the person asking, whether or not the account exists. */
@@ -94,7 +98,7 @@ export class AuthService {
   async reset(token: string, password: string) {
     const tokenHash = hashToken(token);
     const passwordHash = await hashPassword(password);
-    await this.db.$transaction(async (tx) => {
+    const email = await this.db.$transaction(async (tx) => {
       const found = await tx.passwordReset.findUnique({ where: { tokenHash }, include: { user: { select: { email: true } } } });
       // Deleting is what claims the link, so two requests at once can't both use it.
       const { count } = await tx.passwordReset.deleteMany({ where: { tokenHash, expiresAt: { gt: new Date() } } });
@@ -102,6 +106,8 @@ export class AuthService {
       await tx.user.update({ where: { id: found.userId }, data: { passwordHash } });
       await tx.session.deleteMany({ where: { userId: found.userId } });
       this.fails.delete(found.user.email);
+      return found.user.email;
     });
+    this.passwordChanged(email);
   }
 }

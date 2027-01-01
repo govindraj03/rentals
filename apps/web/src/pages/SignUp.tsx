@@ -28,6 +28,7 @@ const PersonFields = ({ fields, phoneHint }: { fields: Errors; phoneHint: string
   <Field label="Email" name="email" type="email" autoComplete="email" error={fields.email} />
   <Field label="Mobile number" name="phone" type="tel" autoComplete="tel" error={fields.phone} hint={phoneHint} />
   <Field label="Password" name="password" type="password" autoComplete="new-password" hint="At least 10 characters." error={fields.password} />
+  <p>See <a className="underline" href="/privacy" target="_blank" rel="noreferrer">how we use your details (opens in a new tab)</a>.</p>
 </>;
 
 function TenantSignUp() {

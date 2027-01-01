@@ -6,7 +6,7 @@ import { Me, Only, SignedIn } from '../auth/access';
 import type { SessionUser } from '../auth/sessions';
 import { Limit } from '../common/limits';
 import { Db } from '../common/prisma';
-import { text, Valid } from '../common/validate';
+import { isoDay, text, Valid } from '../common/validate';
 import { HubService } from '../hub/hub.service';
 import { MatchesService } from '../matches/matches.service';
 import { isPublic } from '../properties/rules';
@@ -31,6 +31,12 @@ export class ReportsService {
     // A person is kept by user id, so deleting their roommate details doesn't hide who was reported.
     const targetId = body.kind === 'PERSON' ? me.role === 'TENANT' && (await this.matches.seen(me, body.targetId) ?? await this.hub.seen(me, body.targetId)) : await this.sees(me, body) && body.targetId;
     if (!targetId) throw new NotFoundException('That isn’t on RentTent any more.');
+    // Once an admin has closed a report, the same person can report it again. What they said before stays below the new words.
+    const old = await this.db.report.findUnique({ where: { kind_targetId_byId: { kind: body.kind, targetId, byId: me.id } } });
+    if (old?.closedAt) {
+      const { count } = await this.db.report.updateMany({ where: { id: old.id, closedAt: { not: null } }, data: { closedAt: null, createdAt: new Date(), reason: `${body.reason}\n\nReported before, on ${isoDay(old.createdAt)}: ${old.reason}`.slice(0, 3000) } });
+      if (count) return { ok: true };
+    }
     try { await this.db.report.create({ data: { ...body, targetId, byId: me.id } }); } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException('You have already reported this. We’ll look at it.');
       throw e;

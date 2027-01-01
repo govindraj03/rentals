@@ -1,7 +1,7 @@
 import { ConflictException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma, VisitStatus } from '@prisma/client';
 import type { SessionUser } from '../auth/sessions';
-import { hasContact } from '../agents/privacy-guard';
+import { finishesContact, hasContact } from '../agents/privacy-guard';
 import { Live } from '../common/live';
 import { Db } from '../common/prisma';
 import { Mailer } from '../mail/mailer';
@@ -86,7 +86,8 @@ export class ChatsService {
     const chat = await this.mine(me, id);
     const { allowed, contacts } = await this.rules(chat);
     if (chat.closedById || !allowed) throw new ConflictException('This conversation is closed.');
-    if (!contacts && hasContact(text)) {
+    const earlier = contacts ? [] : await this.db.message.findMany({ where: { chatId: id, senderId: me.id, createdAt: { gt: new Date(Date.now() - 86_400_000) } }, orderBy: { createdAt: 'desc' }, take: 10, select: { text: true } });
+    if (!contacts && (hasContact(text) || finishesContact(earlier.reverse().map((m) => m.text), text))) {
       throw new HttpException({ message: 'Phone numbers and emails can be shared once the visit is confirmed.', fields: { text: 'Phone numbers and emails can be shared once the visit is confirmed.' } }, 400);
     }
     const to = chat.members.find((m) => m.userId !== me.id)!;

@@ -23,7 +23,19 @@ const plain = (s: string) => s.slice(0, MOST).normalize('NFKC').replace(/\p{Cf}/
 
 /**
  * True if the text has a phone number, an email address or a link to a messaging app.
- * It stops the easy ways of sharing them early. Someone determined can still get round it, for example over several messages.
+ * It stops the easy ways of sharing them early. Someone determined can still get round it.
  */
 export const hasContact = (s: string) => [...plain(s).matchAll(FOUND)].some(([, ordinary]) => ordinary === undefined);
+const RUN = new RegExp(`(?<![a-z\\d])${DIGIT}(?:${GAP}${DIGIT})*(?![a-z\\d])`, 'gi');
+/** The digits in a short message that could be part of a number. Round prices, and a lone digit among words, are left out. */
+const pieces = (s: string) => {
+  const text = plain(s), runs = text.match(RUN) ?? [], words = text.replace(RUN, ' ').match(/\p{L}+/gu) ?? [];
+  if (words.length > 6) return [];
+  return runs.filter((r) => !/^\d{1,3}[05]00$/.test(r) && (!words.length || !new RegExp(`^${DIGIT}$`, 'i').test(r)));
+};
+/** True if this message finishes a phone number that was started in the person's own earlier messages, oldest first. */
+export function finishesContact(earlier: string[], now: string) {
+  const last = pieces(now);
+  return last.length > 0 && hasContact([...earlier.flatMap(pieces), ...last].join(' '));
+}
 export const withoutContacts = (s: string) => plain(s).replace(FOUND, (_all, ordinary?: string) => ordinary ?? ' ').replace(/\s+/g, ' ').trim();
