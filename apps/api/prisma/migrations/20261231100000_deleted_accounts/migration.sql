@@ -1,0 +1,10 @@
+CREATE TABLE "LeftUser" (
+    "userId" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "phone" TEXT NOT NULL,
+    "leftAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "LeftUser_pkey" PRIMARY KEY ("userId")
+);
+ALTER TABLE "LeftUser" ADD CONSTRAINT "LeftUser_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

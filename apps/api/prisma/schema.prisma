@@ -1,0 +1,558 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  TENANT
+  OWNER
+  ADMIN
+}
+enum GenderType {
+  MEN
+  WOMEN
+  COLIVING
+}
+enum Food {
+  NONE
+  VEG
+  BOTH
+}
+enum PropertyStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+enum Frequency {
+  MONTHLY
+  ONE_TIME
+}
+enum TakenBy {
+  OWNER
+  RENTTENT
+}
+enum LicenceType {
+  TRADE
+  FSSAI
+  FIRE
+}
+enum CheckStatus {
+  PENDING
+  PASSED
+  FAILED
+}
+enum VisitStatus {
+  REQUESTED
+  CONFIRMED
+  DECLINED
+  COMPLETED
+  NO_SHOW
+  CANCELLED
+}
+enum PropertyKind {
+  PG
+  HOSTEL
+  BHK1
+  BHK2
+  BHK3
+  HOUSE
+}
+enum Furnishing {
+  FULL
+  SEMI
+  NONE
+}
+enum ReportKind {
+  HOME
+  REVIEW
+  CHAT
+  PERSON
+  EVENT
+}
+enum EventKind {
+  MEETUP
+  PARTY
+  SPORT
+  STUDY
+  TRIP
+}
+enum Person {
+  WOMAN
+  MAN
+  OTHER
+}
+enum Hours {
+  EARLY
+  LATE
+  MIXED
+}
+enum MatchStatus {
+  ASKED
+  YES
+  NO
+}
+enum ReviewStatus {
+  PUBLISHED
+  HIDDEN
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String
+  passwordHash String
+  role         Role
+  suspended    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  sessions   Session[]
+  resets     PasswordReset[]
+  properties Property[]
+  saved      SavedProperty[]
+  alerts     Alert[]
+  visits     Visit[]
+  audits     AuditLog[]
+  checks     Licence[]
+  reports    Report[]
+  chats      ChatMember[]
+  messages   Message[]
+  roommate   Roommate?
+  wish       Wish?
+  notFor     NotForMe[]
+  hub        HubProfile?
+  hosting    HubEvent[]
+  going      HubGuest[]
+  left       LeftUser?
+}
+
+/// Who someone was before they deleted their account. Kept for safety and read only by admins.
+/// Their User row holds no name, email or number any more, so nothing else can show them by mistake.
+model LeftUser {
+  userId String   @id
+  user   User     @relation(fields: [userId], references: [id])
+  name   String
+  email  String
+  phone  String
+  leftAt DateTime @default(now())
+}
+
+model Session {
+  tokenHash String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+
+  @@index([userId])
+}
+
+model PasswordReset {
+  tokenHash String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+
+  @@index([userId])
+}
+
+model Property {
+  id              String         @id @default(cuid())
+  ownerId         String
+  owner           User           @relation(fields: [ownerId], references: [id])
+  name            String
+  description     String         @default("")
+  address         String         @default("")
+  city            String         @default("")
+  locality        String         @default("")
+  pinCode         String         @default("")
+  kind            PropertyKind   @default(PG)
+  furnishing      Furnishing?
+  /// Offices, colleges and landmarks the owner says are close.
+  nearby          String[]       @default([])
+  genderType      GenderType?
+  food            Food?
+  amenities       String[]       @default([])
+  houseRules      String         @default("")
+  noticeDays      Int            @default(30)
+  /// How many beds the owner said there are when registering. Only a reminder while they add rooms.
+  statedBeds      Int?
+  status          PropertyStatus @default(DRAFT)
+  rejectionReason String?
+  /// Goes up on every owner change, so an admin can't approve something they haven't seen.
+  revision        Int            @default(0)
+  isDemo          Boolean        @default(false)
+  submittedAt     DateTime?
+  approvedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  rooms    RoomType[]
+  charges  Charge[]
+  photos   Photo[]
+  licences Licence[]
+  visits   Visit[]
+  savedBy  SavedProperty[]
+  alerts   Alert[]
+  chats    Chat[]
+  notFor   NotForMe[]
+
+  @@index([status, city, locality])
+  @@index([ownerId])
+}
+
+model RoomType {
+  id               String   @id @default(cuid())
+  propertyId       String
+  property         Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  sharing          Int
+  ac               Boolean
+  attachedBathroom Boolean
+  rentPaise        Int
+  depositPaise     Int
+  totalBeds        Int
+  availableBeds    Int
+
+  visits   Visit[]
+  moveIns  MoveIn[]
+  openings Opening[]
+
+  @@index([propertyId])
+}
+
+/// One bed that is taken now and is expected to be free from a date. It counts as free only once someone says the person left.
+model Opening {
+  id         String   @id @default(cuid())
+  roomTypeId String
+  roomType   RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  freeOn     DateTime @db.Date
+  /// Set when it comes from a tenant's notice, so it goes away with that notice.
+  moveInId   String?  @unique
+  moveIn     MoveIn?  @relation(fields: [moveInId], references: [id], onDelete: Cascade)
+
+  @@index([roomTypeId, freeOn])
+}
+
+model Charge {
+  id          String    @id @default(cuid())
+  propertyId  String
+  property    Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  name        String
+  amountPaise Int
+  compulsory  Boolean
+  frequency   Frequency
+
+  @@index([propertyId])
+}
+
+model Photo {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  file       String
+  takenOn    DateTime @db.Date
+  takenBy    TakenBy
+  position   Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([propertyId])
+}
+
+model Licence {
+  id          String      @id @default(cuid())
+  propertyId  String
+  property    Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  type        LicenceType
+  number      String
+  file        String
+  mime        String
+  expiresOn   DateTime    @db.Date
+  checkStatus CheckStatus @default(PENDING)
+  checkedById String?
+  checkedBy   User?       @relation(fields: [checkedById], references: [id])
+  checkedAt   DateTime?
+  checklist   String[]    @default([])
+
+  @@unique([propertyId, type])
+}
+
+model SavedProperty {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([userId, propertyId])
+}
+
+/// A tenant waiting for a bed in a full home. Removed when we tell them, so each request sends one email.
+model Alert {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([userId, propertyId])
+  @@index([propertyId])
+}
+
+model Visit {
+  id         String      @id @default(cuid())
+  tenantId   String
+  tenant     User        @relation(fields: [tenantId], references: [id])
+  propertyId String
+  property   Property    @relation(fields: [propertyId], references: [id])
+  roomTypeId String
+  roomType   RoomType    @relation(fields: [roomTypeId], references: [id])
+  startsAt   DateTime
+  status     VisitStatus @default(REQUESTED)
+  notes      String      @default("")
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  moveIn MoveIn?
+
+  @@index([tenantId])
+  @@index([propertyId])
+}
+
+model MoveIn {
+  id                  String    @id @default(cuid())
+  visitId             String    @unique
+  visit               Visit     @relation(fields: [visitId], references: [id])
+  roomTypeId          String
+  roomType            RoomType  @relation(fields: [roomTypeId], references: [id])
+  date                DateTime  @db.Date
+  confirmedByTenantAt DateTime?
+  confirmedByOwnerAt  DateTime?
+  successFeePaise     Int?
+  feePaid             Boolean   @default(false)
+  /// Set once, when either side says the tenant left. The bed is free again from then.
+  movedOutAt          DateTime?
+
+  review  Review?
+  opening Opening?
+}
+
+model Review {
+  id          String       @id @default(cuid())
+  moveInId    String       @unique
+  moveIn      MoveIn       @relation(fields: [moveInId], references: [id])
+  cleanliness Int
+  food        Int?
+  safety      Int
+  owner       Int
+  value       Int
+  /// Added later, so older reviews don't have them. Deposit is empty until it has been settled.
+  facilities  Int?
+  maintenance Int?
+  location    Int?
+  deposit     Int?
+  text        String
+  status      ReviewStatus @default(PUBLISHED)
+  createdAt   DateTime     @default(now())
+}
+
+/// A conversation between two people. `key` names the pair and the reason, so there is only ever one.
+model Chat {
+  id         String    @id @default(cuid())
+  key        String    @unique
+  propertyId String?
+  property   Property? @relation(fields: [propertyId], references: [id])
+  /// The person who closed it. Nobody can write until they open it again.
+  closedById String?
+  lastAt     DateTime  @default(now())
+
+  members  ChatMember[]
+  messages Message[]
+}
+
+model ChatMember {
+  chatId String
+  chat   Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  userId String
+  user   User     @relation(fields: [userId], references: [id])
+  readAt DateTime @default(now())
+
+  @@id([chatId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  chatId    String
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User     @relation(fields: [senderId], references: [id])
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([chatId, createdAt])
+}
+
+/// What a tenant told us they want, so the site can pick homes for them. They can delete it at any time.
+model Wish {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String
+  /// The same as the search page's filters
+  filters   Json
+  missed    String[]
+  updatedAt DateTime @updatedAt
+}
+
+/// What a tenant chose to share so others can find them. Nobody has one until they make it, and deleting it removes all of it.
+/// A blank company, college or hometown means they didn't agree to use it.
+model Roommate {
+  id          String    @id @default(cuid())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  on          Boolean   @default(true)
+  /// When they said they are 18 or older and agreed to be shown to others.
+  agreedAt    DateTime  @default(now())
+  person      Person
+  /// Show me only to people who chose the same as me above.
+  sameOnly    Boolean
+  city        String
+  areas       String[]
+  budgetPaise Int
+  moveBy      DateTime? @db.Date
+  veg         Boolean
+  smokes      Boolean
+  hours       Hours
+  about       String    @default("")
+  company     String?
+  college     String?
+  hometown    String?
+  updatedAt   DateTime  @updatedAt
+
+  @@index([on, city])
+}
+
+/// One row for each pair, whoever asked. After NO they never see each other again.
+model Match {
+  key       String      @id
+  fromId    String
+  toId      String
+  status    MatchStatus
+  createdAt DateTime    @default(now())
+
+  @@index([fromId])
+  @@index([toId])
+}
+
+/// What a tenant agreed to share in the hub. Nobody has one until they make it, and deleting it removes all of it.
+/// It holds the name of an area, never a position on a map.
+model HubProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  on        Boolean  @default(true)
+  /// When they said they are 18 or older and agreed to be shown to others.
+  agreedAt  DateTime @default(now())
+  person    Person
+  /// Show me only to people who chose the same as me above.
+  sameOnly  Boolean
+  city      String
+  area      String
+  /// When they last said this is their area.
+  areaAt    DateTime @default(now())
+  workArea  String?
+  company   String?
+  college   String?
+  homeState String?
+
+  @@index([on, city])
+}
+
+/// Two people in the hub: one asked to connect, or both agreed. A "no" is kept in Match, so it counts for roommates too.
+model HubLink {
+  key       String      @id
+  fromId    String
+  toId      String
+  status    MatchStatus
+  createdAt DateTime    @default(now())
+
+  @@index([fromId])
+  @@index([toId])
+}
+
+model HubEvent {
+  id          String    @id @default(cuid())
+  hostId      String
+  host        User      @relation(fields: [hostId], references: [id])
+  kind        EventKind
+  title       String
+  about       String
+  city        String
+  area        String
+  /// The exact place. Only the host and the guests they said yes to see it.
+  place       String
+  startsAt    DateTime
+  spots       Int
+  sameOnly    Boolean
+  cancelledAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  guests HubGuest[]
+
+  @@index([city, startsAt])
+  @@index([hostId])
+}
+
+model HubGuest {
+  id      String      @id @default(cuid())
+  eventId String
+  event   HubEvent    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User        @relation(fields: [userId], references: [id])
+  status  MatchStatus @default(ASKED)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+}
+
+model Report {
+  id        String     @id @default(cuid())
+  kind      ReportKind
+  targetId  String
+  byId      String
+  by        User       @relation(fields: [byId], references: [id])
+  reason    String
+  createdAt DateTime   @default(now())
+  closedAt  DateTime?
+
+  @@unique([kind, targetId, byId])
+  @@index([closedAt, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  actor     User     @relation(fields: [actorId], references: [id])
+  action    String
+  entity    String
+  entityId  String
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// A home a tenant said isn't for them, so it stops being picked. Bringing it back deletes the row.
+model NotForMe {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([userId, propertyId])
+}

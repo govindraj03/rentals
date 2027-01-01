@@ -1,0 +1,1 @@
+ALTER TABLE "MoveIn" ADD COLUMN "movedOutAt" TIMESTAMP(3);
