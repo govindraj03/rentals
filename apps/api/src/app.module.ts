@@ -7,6 +7,7 @@ import { AccessGuard } from './auth/access';
 import { AskController, AskService } from './agents/agents.controller';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
+import { LeavingController, LeavingService } from './auth/leaving';
 import { Sessions } from './auth/sessions';
 import { limits, visitor } from './common/limits';
 import { ChatsController } from './chats/chats.controller';
@@ -40,10 +41,10 @@ import { VisitsService } from './visits/visits.service';
       skipIf: () => !limits.on,
     }),
   ],
-  controllers: [HealthController, LiveController, AuthController, OwnerController, FilesController, PublicController, HiddenController, AskController, VisitsController, ChatsController, MatchesController, HubController, ReportsController, AdminController, VacancyController],
+  controllers: [HealthController, LiveController, AuthController, LeavingController, OwnerController, FilesController, PublicController, HiddenController, AskController, VisitsController, ChatsController, MatchesController, HubController, ReportsController, AdminController, VacancyController],
   providers: [
     Live, { provide: APP_INTERCEPTOR, useExisting: Live },
-    Sessions, AuthService, OwnerService, PublicService, AskService, VisitsService, ChatsService, MatchesService, HubService, ReportsService, AdminService, VacancyService,
+    Sessions, AuthService, LeavingService, OwnerService, PublicService, AskService, VisitsService, ChatsService, MatchesService, HubService, ReportsService, AdminService, VacancyService,
     { provide: APP_GUARD, useClass: ThrottlerGuard }, { provide: APP_GUARD, useClass: AccessGuard },
   ],
 })

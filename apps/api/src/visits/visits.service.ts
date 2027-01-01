@@ -33,7 +33,7 @@ export class VisitsService {
     const share = v.status === 'CONFIRMED' || v.status === 'COMPLETED';
     return {
       id: v.id, startsAt: v.startsAt, status: v.status, notes: v.notes, roomType: v.roomType, property,
-      with: { name: share ? other.name : other.name.split(' ')[0], phone: share ? other.phone : null },
+      with: { name: share ? other.name : other.name.split(' ')[0], phone: share ? other.phone || null : null },
       moveIn: v.moveIn && {
         roomTypeId: v.moveIn.roomTypeId, date: v.moveIn.date, tenant: !!v.moveIn.confirmedByTenantAt, owner: !!v.moveIn.confirmedByOwnerAt, movedOutAt: v.moveIn.movedOutAt, leavingOn: v.moveIn.opening?.freeOn ?? null, reviewed: !!v.moveIn.review,
       },

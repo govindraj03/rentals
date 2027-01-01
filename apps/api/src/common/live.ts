@@ -26,7 +26,7 @@ export class Live implements NestInterceptor, OnModuleDestroy {
   /** After any saved change to a home or a visit. Runs once the database has it. */
   intercept(context: ExecutionContext, next: CallHandler) {
     const req = context.switchToHttp().getRequest<Request>();
-    const counts = req.method !== 'GET' && /^\/api\/(owner|visits|admin)\//.test(`${req.path}/`);
+    const counts = req.method !== 'GET' && /^\/api\/(owner|visits|admin|account)\//.test(`${req.path}/`);
     return counts ? next.handle().pipe(tap({ complete: () => this.changes.next(null) })) : next.handle();
   }
 

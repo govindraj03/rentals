@@ -15,6 +15,7 @@ export class Mailer implements OnApplicationShutdown {
   private readonly sending = new Set<Promise<void>>();
 
   send(to: string, subject: string, text: string, path: string) {
+    if (to.endsWith('@deleted.invalid')) return; // They deleted their account.
     const link = env.WEB_ORIGIN + path;
     if (!isProduction) {
       this.outbox.unshift({ to, subject, text, link, sentAt: new Date().toISOString() });

@@ -129,6 +129,18 @@ model User {
   hub        HubProfile?
   hosting    HubEvent[]
   going      HubGuest[]
+  left       LeftUser?
+}
+
+/// Who someone was before they deleted their account. Kept for safety and read only by admins.
+/// Their User row holds no name, email or number any more, so nothing else can show them by mistake.
+model LeftUser {
+  userId String   @id
+  user   User     @relation(fields: [userId], references: [id])
+  name   String
+  email  String
+  phone  String
+  leftAt DateTime @default(now())
 }
 
 model Session {

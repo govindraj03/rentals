@@ -30,8 +30,8 @@ export function Queue() {
 }
 
 type LogEntry = { id: string; action: string; entity: string; entityId: string; detail: string; createdAt: string; actor: { name: string } };
-const ACTION: Record<string, string> = { APPROVED: 'approved', REJECTED: 'rejected', SUSPENDED: 'suspended', RESTORED: 'restored', CHECKED_LICENCE: 'checked a licence on', OPENED_LICENCE: 'opened a licence on', SET_FEE: 'set the fee on', HID_REVIEW: 'hid', SHOWED_REVIEW: 'showed', CLOSED_REPORT: 'closed', REMOVED_EVENT: 'removed' };
-const THING: Record<string, string> = { Property: 'a home', User: 'a user', MoveIn: 'a move-in', Review: 'a review', Report: 'a report', HubEvent: 'an event' };
+const ACTION: Record<string, string> = { DELETED_ACCOUNT: 'deleted', APPROVED: 'approved', REJECTED: 'rejected', SUSPENDED: 'suspended', RESTORED: 'restored', CHECKED_LICENCE: 'checked a licence on', OPENED_LICENCE: 'opened a licence on', SET_FEE: 'set the fee on', HID_REVIEW: 'hid', SHOWED_REVIEW: 'showed', CLOSED_REPORT: 'closed', REMOVED_EVENT: 'removed' };
+const THING: Record<string, string> = { Account: 'their own account', Property: 'a home', User: 'a user', MoveIn: 'a move-in', Review: 'a review', Report: 'a report', HubEvent: 'an event' };
 const LogList = ({ log }: { log: LogEntry[] }) => <ul>{log.map((l) => <li key={l.id} className="border-b border-line py-2.5"><span className="text-soft">{dayTime(l.createdAt)}</span><br />{l.actor.name} {ACTION[l.action] ?? l.action} {l.entity === 'Property' ? <Link className="underline" to={`/admin/home/${l.entityId}`}>a home</Link> : THING[l.entity]}{l.detail && `: ${LICENCE[l.detail as LicenceType] ?? l.detail}`}</li>)}</ul>;
 
 const CHECKS: [string, string][] = [['name', 'The name matches this home or its owner'], ['address', 'The address matches the listing'], ['number', 'The licence number matches what the owner typed'], ['expiry', 'The expiry date matches and hasn’t passed'], ['readable', 'The document is complete and easy to read']];
@@ -104,7 +104,7 @@ function ReviewOne({ p, reload }: { p: AdminPg; reload: () => void }) {
   );
 }
 
-type AdminUser = { id: string; name: string; email: string; phone: string; role: Role; suspended: boolean; createdAt: string };
+type AdminUser = { id: string; name: string; email: string; phone: string; role: Role; suspended: boolean; createdAt: string; leftAt?: string };
 export function Users() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
@@ -118,8 +118,8 @@ export function Users() {
       {act.error && !target && <Note tone="bad" className="mb-4">{act.error}</Note>}
       {error ? <Failed error={error} retry={reload} /> : !data ? <Loading /> : !data.length ? <Empty title="Nobody matches that">Try part of a name or email.</Empty> : (
         <ul>{data.map((u) => <li key={u.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line py-3.5">
-          <p className="min-w-0 break-words"><strong>{u.name}</strong> {u.suspended && <Tag tone="bad">Suspended</Tag>}<br />{{ TENANT: 'Tenant', OWNER: 'Owner', ADMIN: 'Admin' }[u.role]}. {u.email}. {u.phone}</p>
-          {u.role !== 'ADMIN' && (u.suspended ? <Button look="line" disabled={act.busy} onClick={() => change(u, 'restore')}>Restore</Button> : <Button look="warn" onClick={() => setTarget(u)}>Suspend</Button>)}</li>)}</ul>
+          <p className="min-w-0 break-words"><strong>{u.name}</strong> {u.suspended && !u.leftAt && <Tag tone="bad">Suspended</Tag>}<br />{{ TENANT: 'Tenant', OWNER: 'Owner', ADMIN: 'Admin' }[u.role]}. {u.email}. {u.phone}{u.leftAt && <><br /><span className="text-soft">Deleted their account on {dayTime(u.leftAt)}. Only admins can see this.</span></>}</p>
+          {u.role !== 'ADMIN' && !u.leftAt && (u.suspended ? <Button look="line" disabled={act.busy} onClick={() => change(u, 'restore')}>Restore</Button> : <Button look="warn" onClick={() => setTarget(u)}>Suspend</Button>)}</li>)}</ul>
       )}
       <Sheet title={`Suspend ${target?.name ?? ''}`} open={target !== null} onClose={() => setTarget(null)}>
         <form className="grid gap-5" noValidate onSubmit={onSubmit((v) => target && change(target, 'suspend', v))}>

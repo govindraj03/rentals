@@ -1,6 +1,7 @@
 import { Body, ConflictException, Controller, Get, HttpCode, Injectable, NotFoundException, Param, Post } from '@nestjs/common';
 import { Prisma, type Report } from '@prisma/client';
 import { z } from 'zod';
+import { LEFT, real } from '../admin/real-names';
 import { Me, Only, SignedIn } from '../auth/access';
 import type { SessionUser } from '../auth/sessions';
 import { Limit } from '../common/limits';
@@ -41,23 +42,23 @@ export class ReportsService {
     if (r.kind === 'HOME') return { home: await this.db.property.findUnique({ where: { id: r.targetId }, select: { id: true, name: true, status: true } }) };
     if (r.kind === 'PERSON') {
       // Reports sent before 30 December 2026 have the id of the roommate details instead.
-      const user = await this.db.user.findFirst({ where: { OR: [{ id: r.targetId }, { roommate: { id: r.targetId } }] }, select: { name: true, email: true, roommate: { select: { about: true } } } });
-      return { person: user && { about: user.roommate?.about ?? '', user: { name: user.name, email: user.email } } };
+      const user = await this.db.user.findFirst({ where: { OR: [{ id: r.targetId }, { roommate: { id: r.targetId } }] }, select: { name: true, email: true, ...LEFT, roommate: { select: { about: true } } } });
+      return { person: user && { about: user.roommate?.about ?? '', user: real({ name: user.name, email: user.email, left: user.left }) } };
     }
     if (r.kind === 'CHAT') {
       // The person who reports a chat is told that we will read this much of it. Nothing else shows an admin a private message.
-      const messages = await this.db.message.findMany({ where: { chatId: r.targetId, createdAt: { lte: r.createdAt } }, orderBy: { createdAt: 'desc' }, take: 20, select: { id: true, text: true, createdAt: true, sender: { select: { name: true } } } });
-      return { messages: messages.reverse() };
+      const messages = await this.db.message.findMany({ where: { chatId: r.targetId, createdAt: { lte: r.createdAt } }, orderBy: { createdAt: 'desc' }, take: 20, select: { id: true, text: true, createdAt: true, sender: { select: { name: true, ...LEFT } } } });
+      return { messages: real(messages.reverse()) };
     }
     if (r.kind === 'EVENT') {
-      return { event: await this.db.hubEvent.findUnique({ where: { id: r.targetId }, select: { id: true, title: true, about: true, place: true, area: true, city: true, startsAt: true, cancelledAt: true, host: { select: { name: true, email: true } } } }) };
+      return { event: real(await this.db.hubEvent.findUnique({ where: { id: r.targetId }, select: { id: true, title: true, about: true, place: true, area: true, city: true, startsAt: true, cancelledAt: true, host: { select: { name: true, email: true, ...LEFT } } } })) };
     }
     return { review: await this.db.review.findUnique({ where: { id: r.targetId }, select: { id: true, text: true, status: true, moveIn: { select: { visit: { select: { property: { select: { id: true, name: true } } } } } } } }) };
   }
 
   async list() {
-    const rows = await this.db.report.findMany({ where: { closedAt: null }, orderBy: { createdAt: 'asc' }, take: 100, include: { by: { select: { name: true, role: true } } } });
-    return Promise.all(rows.map(async (r) => ({ id: r.id, kind: r.kind, reason: r.reason, createdAt: r.createdAt, by: r.by, ...await this.about(r) })));
+    const rows = await this.db.report.findMany({ where: { closedAt: null }, orderBy: { createdAt: 'asc' }, take: 100, include: { by: { select: { name: true, role: true, ...LEFT } } } });
+    return Promise.all(real(rows).map(async (r) => ({ id: r.id, kind: r.kind, reason: r.reason, createdAt: r.createdAt, by: r.by, ...await this.about(r) })));
   }
 
   async close(me: SessionUser, id: string) {

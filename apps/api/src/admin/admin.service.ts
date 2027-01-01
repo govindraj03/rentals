@@ -5,10 +5,11 @@ import { HubService } from '../hub/hub.service';
 import { allIn, CHECKLIST, isPublic, lockProperty, missing, requiredLicences } from '../properties/rules';
 import { VacancyService } from '../agents/bed-watcher';
 import { VisitsService } from '../visits/visits.service';
+import { LEFT, real } from './real-names';
 import type { ApproveInput, FeeInput, RejectInput } from './admin.controller';
 
 type Tx = Prisma.TransactionClient;
-const contact = { select: { id: true, name: true, email: true, phone: true, suspended: true } } as const;
+const contact = { select: { id: true, name: true, email: true, phone: true, suspended: true, ...LEFT } } as const;
 const STALE = 'The owner changed this home while you were looking at it. Refresh and check it again.';
 const BOTH = { confirmedByTenantAt: { not: null }, confirmedByOwnerAt: { not: null } } satisfies Prisma.MoveInWhereInput;
 
@@ -19,11 +20,11 @@ export class AdminService {
   private audit = (tx: Tx, actorId: string, action: string, entity: string, entityId: string, detail = '') =>
     tx.auditLog.create({ data: { actorId, action, entity, entityId, detail } });
 
-  list(status: PropertyStatus) {
-    return this.db.property.findMany({
+  async list(status: PropertyStatus) {
+    return real(await this.db.property.findMany({
       where: { status }, orderBy: { submittedAt: 'asc' }, take: 200,
-      select: { id: true, name: true, city: true, locality: true, status: true, isDemo: true, submittedAt: true, owner: { select: { name: true } }, licences: { select: { type: true, expiresOn: true, checkStatus: true } } },
-    });
+      select: { id: true, name: true, city: true, locality: true, status: true, isDemo: true, submittedAt: true, owner: { select: { name: true, ...LEFT } }, licences: { select: { type: true, expiresOn: true, checkStatus: true } } },
+    }));
   }
 
   async get(id: string, tx: Tx = this.db) {
@@ -32,8 +33,8 @@ export class AdminService {
       licences: { select: { id: true, type: true, number: true, expiresOn: true, checkStatus: true, checkedAt: true, checklist: true, checkedBy: { select: { name: true } } } },
     } });
     if (!p) throw new NotFoundException('We couldn’t find that home.');
-    const log = await tx.auditLog.findMany({ where: { entity: 'Property', entityId: id }, orderBy: { createdAt: 'desc' }, take: 50, include: { actor: { select: { name: true } } } });
-    return { ...p, rooms: p.rooms.map((r) => ({ ...r, allInPaise: allIn(r, p.charges) })), missing: missing(p), required: requiredLicences(p.food), log };
+    const log = await tx.auditLog.findMany({ where: { entity: 'Property', entityId: id }, orderBy: { createdAt: 'desc' }, take: 50, include: { actor: { select: { name: true, ...LEFT } } } });
+    return real({ ...p, rooms: p.rooms.map((r) => ({ ...r, allInPaise: allIn(r, p.charges) })), missing: missing(p), required: requiredLicences(p.food), log });
   }
 
   /** Runs one decision on a home while nobody else can change it. */
@@ -89,22 +90,24 @@ export class AdminService {
   restore(adminId: string, id: string) {
     return this.decide(id, async (tx, p) => {
       if (p.status !== 'SUSPENDED') throw new ConflictException('This home isn’t suspended.');
+      if (await tx.leftUser.count({ where: { userId: p.ownerId } })) throw new ConflictException('The owner deleted their account, so this home can’t come back.');
       await tx.property.update({ where: { id }, data: { status: 'SUBMITTED', submittedAt: new Date(), rejectionReason: null } });
       await this.audit(tx, adminId, 'RESTORED', 'Property', id, p.name);
     });
   }
 
-  users(q: string) {
+  async users(q: string) {
     const match = { contains: q, mode: 'insensitive' as const };
-    return this.db.user.findMany({
-      where: q ? { OR: [{ name: match }, { email: match }, { phone: { contains: q } }] } : {}, orderBy: { createdAt: 'desc' }, take: 100,
-      select: { id: true, name: true, email: true, phone: true, role: true, suspended: true, createdAt: true },
-    });
+    const any = [{ name: match }, { email: match }, { phone: { contains: q } }];
+    return real(await this.db.user.findMany({
+      where: q ? { OR: [...any, { left: { OR: any } }] } : {}, orderBy: { createdAt: 'desc' }, take: 100,
+      select: { id: true, name: true, email: true, phone: true, role: true, suspended: true, createdAt: true, ...LEFT },
+    }));
   }
 
   async setSuspended(adminId: string, id: string, suspended: boolean, reason: string) {
     await this.db.$transaction(async (tx) => {
-      const { count } = await tx.user.updateMany({ where: { id, role: { not: 'ADMIN' } }, data: { suspended } });
+      const { count } = await tx.user.updateMany({ where: { id, role: { not: 'ADMIN' }, left: { is: null } }, data: { suspended } });
       if (!count) throw new NotFoundException('We couldn’t find a tenant or owner with that id.');
       if (suspended) await tx.session.deleteMany({ where: { userId: id } });
       await this.audit(tx, adminId, suspended ? 'SUSPENDED' : 'RESTORED', 'User', id, reason);
@@ -139,11 +142,11 @@ export class AdminService {
     return { real, demo };
   }
 
-  moveIns() {
-    return this.db.moveIn.findMany({ where: BOTH, orderBy: { date: 'desc' }, take: 200, select: {
+  async moveIns() {
+    return real(await this.db.moveIn.findMany({ where: BOTH, orderBy: { date: 'desc' }, take: 200, select: {
       id: true, date: true, successFeePaise: true, feePaid: true, roomType: { select: { sharing: true, ac: true } },
-      visit: { select: { tenant: { select: { name: true } }, property: { select: { name: true, isDemo: true, owner: { select: { name: true } } } } } },
-    } });
+      visit: { select: { tenant: { select: { name: true, ...LEFT } }, property: { select: { name: true, isDemo: true, owner: { select: { name: true, ...LEFT } } } } } },
+    } }));
   }
 
   async fee(adminId: string, id: string, body: FeeInput) {
@@ -155,8 +158,8 @@ export class AdminService {
     return { ok: true };
   }
 
-  reviews() {
-    return this.db.review.findMany({ orderBy: { createdAt: 'desc' }, take: 200, include: { moveIn: { select: { visit: { select: { tenant: { select: { name: true } }, property: { select: { name: true, isDemo: true } } } } } } } });
+  async reviews() {
+    return real(await this.db.review.findMany({ orderBy: { createdAt: 'desc' }, take: 200, include: { moveIn: { select: { visit: { select: { tenant: { select: { name: true, ...LEFT } }, property: { select: { name: true, isDemo: true } } } } } } } }));
   }
 
   async setReview(adminId: string, id: string, status: ReviewStatus) {
@@ -168,7 +171,7 @@ export class AdminService {
     return { status };
   }
 
-  log() {
-    return this.db.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 200, include: { actor: { select: { name: true } } } });
+  async log() {
+    return real(await this.db.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 200, include: { actor: { select: { name: true, ...LEFT } } } }));
   }
 }

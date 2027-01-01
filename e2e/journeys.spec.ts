@@ -467,3 +467,24 @@ test('registering as an owner starts again after a reload, and another home can 
   await page.getByRole('button', { name: 'Save and continue' }).click();
   await expect(page.getByRole('heading', { name: `Second House ${info.project.name}` })).toBeVisible();
 });
+
+test('someone can delete their account, and can’t log in afterwards', async ({ page }, info) => {
+  const name = `Leaver ${info.project.name}${Date.now()}`;
+  await signUp(page, '/signup', name, '9877777777');
+  await page.goto('/profile');
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(page.getByRole('heading', { name: 'What we keep' })).toBeVisible();
+  await good(page);
+  await page.getByLabel('Your password').fill('wrong password');
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await expect(page.getByText('That isn’t your password.')).toBeVisible();
+  await page.getByLabel('Your password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await expect(page.getByRole('heading', { name: 'Your account is deleted' })).toBeVisible();
+  await good(page);
+  await page.getByRole('link', { name: 'Log in' }).click();
+  await page.getByLabel('Email').fill(`${name.toLowerCase().replace(/\W/g, '')}@example.test`);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByText('That email and password don’t match.')).toBeVisible();
+});
