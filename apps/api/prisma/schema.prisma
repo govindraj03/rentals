@@ -168,6 +168,8 @@ model Property {
   amenities       String[]       @default([])
   houseRules      String         @default("")
   noticeDays      Int            @default(30)
+  /// How many beds the owner said there are when registering. Only a reminder while they add rooms.
+  statedBeds      Int?
   status          PropertyStatus @default(DRAFT)
   rejectionReason String?
   /// Goes up on every owner change, so an admin can't approve something they haven't seen.

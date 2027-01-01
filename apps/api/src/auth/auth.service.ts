@@ -4,6 +4,7 @@ import type { Response } from 'express';
 import { Db } from '../common/prisma';
 import { limits } from '../common/limits';
 import { Mailer } from '../mail/mailer';
+import type { FirstHome } from './auth.controller';
 import { checkPassword, hashPassword } from './passwords';
 import { hashToken, newToken, Sessions } from './sessions';
 
@@ -18,13 +19,17 @@ export class AuthService {
 
   constructor(private readonly db: Db, private readonly sessions: Sessions, private readonly mailer: Mailer) {}
 
-  async signUp(res: Response, role: Exclude<Role, 'ADMIN'>, body: { name: string; email: string; phone: string; password: string }) {
+  /** An owner's first home is saved in the same step, so there is never an account without the home they described, or the other way round. */
+  async signUp(res: Response, role: Exclude<Role, 'ADMIN'>, body: { name: string; email: string; phone: string; password: string }, home?: FirstHome) {
     const { password, ...rest } = body;
     const passwordHash = await hashPassword(password);
     try {
-      const user = await this.db.user.create({ data: { ...rest, role, passwordHash }, select: { id: true, name: true, email: true, phone: true, role: true } });
+      const { properties, ...user } = await this.db.user.create({
+        data: { ...rest, role, passwordHash, ...(home && { properties: { create: home } }) },
+        select: { id: true, name: true, email: true, phone: true, role: true, properties: { select: { id: true } } },
+      });
       await this.sessions.start(res, user.id);
-      return { user };
+      return { user, ...(home && { homeId: properties[0].id }) };
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
         throw new ConflictException('That email already has an account. Log in instead.');

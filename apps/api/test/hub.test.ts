@@ -100,7 +100,12 @@ describe('people', () => {
   });
 
   test('a no is for good, here and among roommates, and ends the chat and any shared event', async () => {
-    const a = await join('Asha One'), b = await join('Bela Two');
+    const a = await join('Asha One'), b = await join('Zubina Two');
+    // Her name is used nowhere else, as other tests leave people looking in the same city.
+    const mate = { adult: true, person: 'WOMAN', sameOnly: false, city: 'Pune', areas: ['Baner'], budgetPaise: 1000000, moveBy: null, veg: true, smokes: false, hours: 'EARLY', about: '', company: null, college: null, hometown: null };
+    for (const p of [a, b]) await p.put('/api/roommates/me').send(mate).expect(200);
+    const roommates = async () => (await a.get('/api/roommates').expect(200)).body.people.map((p: { name: string }) => p.name);
+    expect(await roommates()).toContain('Zubina');
     await answer(a, b.card, true); const { chatId } = (await answer(b, a.card, true).expect(200)).body;
     const id = await host(a);
     await b.post(`/api/hub/events/${id}/ask`).expect(200);
@@ -110,9 +115,7 @@ describe('people', () => {
     await b.post(`/api/chats/${chatId}/messages`).send({ text: 'Hello?' }).expect(409);
     await answer(b, a.card, true).expect(404);
     await b.post(`/api/hub/events/${id}/ask`).expect(404);
-    const mate = { adult: true, person: 'WOMAN', sameOnly: false, city: 'Pune', areas: ['Baner'], budgetPaise: 1000000, moveBy: null, veg: true, smokes: false, hours: 'EARLY', about: '', company: null, college: null, hometown: null };
-    for (const p of [a, b]) await p.put('/api/roommates/me').send(mate).expect(200);
-    expect((await a.get('/api/roommates').expect(200)).body.people.some((p: { name: string }) => p.name === 'Bela')).toBe(false);
+    expect(await roommates()).not.toContain('Zubina');
   });
 });
 

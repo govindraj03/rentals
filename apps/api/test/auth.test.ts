@@ -119,3 +119,27 @@ test('people edit their own details, and a new password logs out other devices',
   expect((await other.get('/api/auth/me')).body.user).toBeNull();
   expect((await me.get('/api/auth/me')).body.user.name).toBe('New Name');
 });
+
+test('an owner’s first home is saved with the account, as a draft only they can see', async () => {
+  const home = { name: 'Lake House', city: 'Bengaluru', locality: 'HBR Layout', genderType: 'COLIVING', statedBeds: 12 };
+  const person = newPerson();
+  const res = await post('signup/owner', { ...person, home }).expect(201);
+  const cookie = res.headers['set-cookie'][0].split(';')[0];
+  const mine = await request(ctx.http).get('/api/owner/properties').set('Cookie', cookie).expect(200);
+  expect(mine.body).toHaveLength(1);
+  expect(mine.body[0]).toMatchObject({ ...home, id: res.body.homeId, status: 'DRAFT' });
+  expect(JSON.stringify(res.body)).not.toContain('assword');
+  await request(ctx.http).get(`/api/properties/${res.body.homeId}`).expect(404);
+
+  // A wrong answer about the home makes no account, and says which answer it was.
+  for (const [key, bad] of [['name', 'Call 9876543210'], ['city', 'Atlantis'], ['locality', 'Adyar'], ['genderType', 'ANY'], ['statedBeds', 0], ['status', 'APPROVED'], ['ownerId', 'x']] as const) {
+    const other = newPerson();
+    const wrong = await post('signup/owner', { ...other, home: { ...home, [key]: bad } }).expect(400);
+    expect(Object.keys(wrong.body.fields)).toEqual([key in home ? `home.${key}` : 'home']);
+    await post('login', { email: other.email, password: other.password }).expect(401);
+  }
+  // An email that is taken adds no second home, and a tenant can't register one.
+  await post('signup/owner', { ...person, home }).expect(409);
+  expect((await request(ctx.http).get('/api/owner/properties').set('Cookie', cookie)).body).toHaveLength(1);
+  await post('signup/tenant', { ...newPerson(), home }).expect(400);
+});

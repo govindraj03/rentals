@@ -2,7 +2,7 @@ import { Route, Routes } from 'react-router';
 import { Layout } from './Layout';
 import { For, SessionProvider } from './lib/session';
 import { LinkButton, Page } from './lib/ui';
-import { Emails, ForgotPassword, LogIn, ResetPassword, SignUp } from './pages/Accounts';
+import { Emails, ForgotPassword, LogIn, ResetPassword } from './pages/Accounts';
 import { Log, MoveIns, Numbers, Queue, Reports, Reviews, ReviewPg, Users } from './pages/admin/Admin';
 import { Hub } from './pages/Hub';
 import { ForOwners, Home } from './pages/Home';
@@ -15,6 +15,7 @@ import { Profile } from './pages/Profile';
 import { Picks } from './pages/Picks';
 import { Roommates } from './pages/Roommates';
 import { Search } from './pages/Search';
+import { SignUp } from './pages/SignUp';
 import { Saved, Visits } from './pages/Visits';
 
 export function App() {

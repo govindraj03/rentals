@@ -51,19 +51,45 @@ test('an owner lists a home, an admin approves it, a tenant visits, moves in and
   const [owner, admin, tenant] = await Promise.all([person(browser, viewport), person(browser, viewport), person(browser, viewport)]);
 
   // Owner fills in the form.
-  await signUp(owner, '/signup?as=owner', `Owner ${tag}`, '9811111111');
-  await owner.getByRole('link', { name: 'Add a home' }).click();
+  await owner.goto('/signup?as=owner');
+  await owner.getByRole('button', { name: 'Next: your details' }).click();
+  await expect(owner.getByText('Enter how many beds there are.')).toBeVisible();
+  await expect(owner.getByLabel('Name of your home')).toBeFocused();
+  await good(owner);
   await owner.getByLabel('Name of your home').fill(pgName);
-  await owner.getByRole('button', { name: 'Save and continue' }).click();
+  await owner.getByLabel('City').selectOption('Bengaluru');
+  await owner.getByLabel('Locality').selectOption('Sahakar Nagar');
+  await owner.getByText('Women only').click();
+  await owner.getByLabel('How many beds in total').fill('6');
+  await owner.getByRole('button', { name: 'Next: your details' }).click();
+  await expect(owner.getByRole('heading', { name: 'Now, your details' })).toBeFocused();
+  await good(owner);
+  // Going back keeps every answer.
+  await owner.getByLabel('Your name').fill(`Owner ${tag}`);
+  await owner.goBack();
+  await expect(owner.getByLabel('Locality')).toHaveValue('Sahakar Nagar');
+  // The server's answer about the home shows on step 1.
+  await owner.getByLabel('Name of your home').fill('Call 9876543210');
+  await owner.getByRole('button', { name: 'Next: your details' }).click();
+  await owner.getByLabel('Email').fill(`owner${tag}@example.test`);
+  await owner.getByLabel('Mobile number').fill('9811111111');
+  await owner.getByLabel('Password').fill(PASSWORD);
+  await owner.getByRole('button', { name: 'Create account' }).click();
+  await expect(owner.getByText('Leave out phone numbers and emails.')).toBeVisible();
+  await owner.getByLabel('Name of your home').fill(pgName);
+  await owner.getByRole('button', { name: 'Next: your details' }).click();
+  await expect(owner.getByLabel('Your name')).toHaveValue(`Owner ${tag}`);
+  await owner.getByRole('button', { name: 'Create account' }).click();
+  await expect(owner.getByRole('heading', { name: pgName })).toBeVisible();
   await owner.getByLabel('Address').fill('12 Lake Road');
   await owner.getByRole('button', { name: 'Save draft' }).click();
   await expect(owner.getByText('Saved.', { exact: true })).toBeVisible();
   await owner.reload();
   await expect(owner.getByLabel('Address')).toHaveValue('12 Lake Road');
-  await owner.getByLabel('City').selectOption('Bengaluru');
-  await owner.getByLabel('Locality').selectOption('Sahakar Nagar');
+  await expect(owner.getByLabel('City')).toHaveValue('Bengaluru');
+  await expect(owner.getByLabel('Locality')).toHaveValue('Sahakar Nagar');
+  await expect(owner.getByLabel('Women only')).toBeChecked();
   await owner.getByLabel('PIN code').fill('560092');
-  await owner.getByText('Women only').click();
   await owner.getByText('No food', { exact: true }).click();
   await owner.getByLabel('Describe your home').fill('A quiet house near the lake.');
   await good(owner);
@@ -74,6 +100,7 @@ test('an owner lists a home, an admin approves it, a tenant visits, moves in and
   await owner.getByLabel('Deposit').fill('19000');
   await owner.getByLabel('Total beds').fill('4');
   await owner.getByLabel('Beds free now').fill('2');
+  await expect(owner.getByText('You said your home has 6 beds. The rooms below add up to 4.')).toBeVisible();
   await good(owner);
   await owner.getByRole('button', { name: 'Save and continue' }).click();
 
@@ -424,4 +451,19 @@ test('the remaining pages fit and are accessible', async ({ page }) => {
   await logOut(page);
   await logIn(page, 'owner@demo.test');
   await good(page);
+});
+
+test('registering as an owner starts again after a reload, and another home can be added later', async ({ page }, info) => {
+  await page.goto('/signup');
+  await page.getByText('List my home').click();
+  await expect(page.getByRole('heading', { name: 'Tell us about your home' })).toBeVisible();
+  await page.goto('/signup?as=owner&step=2');
+  await expect(page.getByRole('heading', { name: 'Tell us about your home' })).toBeVisible();
+  await page.getByRole('link', { name: 'Create a tenant account' }).click();
+  await expect(page.getByLabel('Find a home')).toBeChecked();
+  await logIn(page, 'owner@demo.test');
+  await page.getByRole('link', { name: 'Add a home' }).click();
+  await page.getByLabel('Name of your home').fill(`Second House ${info.project.name}`);
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(page.getByRole('heading', { name: `Second House ${info.project.name}` })).toBeVisible();
 });

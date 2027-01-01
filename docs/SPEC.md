@@ -17,7 +17,7 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 
 ## Main journeys
 
-**Owner:** sign up → add PG → add rooms, beds, prices and charges → upload licence and photos → submit → wait for admin → go live or fix the listed problems.
+**Owner:** say where the home is, who can stay and how many beds → add their own details → the home is saved as a draft → add rooms, beds, prices and charges → upload licence and photos → submit → wait for admin → go live or fix the listed problems.
 
 **Tenant:** search → filter → open a PG → see all-in price and checks → sign up → request a visit → owner confirms → visit → move in → review.
 
@@ -37,7 +37,7 @@ Pilot targets (estimates): 10–15 approved PGs, 30 visits, 8 or more move-ins.
 ## Data
 
 - **User:** name, email, phone, password hash, role (TENANT, OWNER, ADMIN), suspended
-- **Property:** owner, name, description, address, city, locality, PIN code, kind (PG, hostel, 1–3 BHK flat, house), furnishing, nearby places, gender type (MEN, WOMEN, COLIVING), food (NONE, VEG, BOTH), amenities, house rules, notice period, status, rejection reason
+- **Property:** owner, name, description, address, city, locality, PIN code, kind (PG, hostel, 1–3 BHK flat, house), furnishing, nearby places, gender type (MEN, WOMEN, COLIVING), food (NONE, VEG, BOTH), amenities, house rules, notice period, beds the owner said when registering (a reminder only), status, rejection reason
 - **Room type:** property, sharing (1, 2, 3, 4), AC, attached bathroom, monthly rent in paise, deposit in paise, total beds, available beds
 - **Charge:** property, name, amount in paise, compulsory, how often
 - **Photo:** property, file, date taken, taken by (OWNER or RENTTENT)

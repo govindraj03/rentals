@@ -100,6 +100,7 @@ function Rooms({ pg, save, act }: StepProps) {
     key: r.id, id: r.id, sharing: String(r.sharing), ac: r.ac, attachedBathroom: r.attachedBathroom, rent: String(r.rentPaise / 100), deposit: String(r.depositPaise / 100), total: String(r.totalBeds), free: String(r.availableBeds), seen: r.availableBeds,
   })) : [newRoom()];
   const [rooms, setRooms] = useState(() => rows(pg));
+  const added = rooms.reduce((n, r) => n + (num(r.total) ?? 0), 0);
   const set = (i: number, change: Partial<RoomRow>) => setRooms(rooms.map((r, j) => (j === i ? { ...r, ...change } : r)));
   return (
     <form className="grid max-w-2xl gap-6" noValidate onSubmit={(e) => {
@@ -110,7 +111,8 @@ function Rooms({ pg, save, act }: StepProps) {
         return next;
       }, stays(e));
     }}>
-      <p>Add each kind of room once. Rent and deposit are for one bed.</p>
+      <div><p>Add each kind of room once. Rent and deposit are for one bed.</p>
+        {pg.status === 'DRAFT' && pg.statedBeds && added !== pg.statedBeds ? <p className="mt-1.5 text-soft">You said your home has {plural(pg.statedBeds, 'bed')}. The rooms below add up to {added}.</p> : null}</div>
       {rooms.map((r, i) => {
         const err = (k: string) => act.fields[`rooms.${i}.${k}`];
         const text = (k: 'rent' | 'deposit' | 'total' | 'free', field: string) => ({ inputMode: 'decimal' as const, value: r[k], error: err(field), onChange: (e: { target: { value: string } }) => set(i, { [k]: e.target.value }) });

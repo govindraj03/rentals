@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import { api, useGet } from '../lib/api';
 import { dayTime } from '../lib/format';
 import { homeOf, useSession } from '../lib/session';
 import type { User } from '../lib/types';
-import { Button, Choice, Empty, Failed, Field, LinkButton, Loading, Note, onSubmit, Page, useAction } from '../lib/ui';
+import { Button, Empty, Failed, Field, LinkButton, Loading, Note, onSubmit, Page, useAction } from '../lib/ui';
 
 /** Only ever returns to a page on this site. */
-const back = (from: unknown) => (typeof from === 'string' && /^\/(?![/\\])/.test(from) ? from : null);
+export const back = (from: unknown) => (typeof from === 'string' && /^\/(?![/\\])/.test(from) ? from : null);
 
 export function LogIn() {
   const { user, setUser } = useSession();
@@ -25,31 +25,6 @@ export function LogIn() {
       </form>
       <p className="mt-5"><Link className="underline" to="/forgot-password">Forgot your password?</Link></p>
       <p className="mt-3">New here? <Link className="font-semibold underline" to="/signup" state={state}>Create an account</Link></p>
-    </Page>
-  );
-}
-
-export function SignUp() {
-  const { user, setUser } = useSession();
-  const { state } = useLocation();
-  const [params, setParams] = useSearchParams();
-  const kind = params.get('as') === 'owner' ? 'owner' : 'tenant';
-  const { busy, error, fields, run } = useAction();
-  if (user) return <Navigate to={back(state?.from) ?? homeOf(user.role)} replace />;
-  return (
-    <Page title="Create an account" narrow>
-      <form className="grid gap-5" noValidate onSubmit={onSubmit(({ name, email, phone, password }) =>
-        run(async () => setUser((await api<{ user: User }>('POST', `/auth/signup/${kind}`, { name, email, phone, password })).user)))}>
-        <Choice label="I want to" name="kind" value={kind} options={{ tenant: 'Find a home', owner: 'List my home' }} onChange={(as) => setParams({ as }, { replace: true, state })} />
-        <Field label="Your name" name="name" autoComplete="name" error={fields.name} />
-        <Field label="Email" name="email" type="email" autoComplete="email" error={fields.email} />
-        <Field label="Mobile number" name="phone" type="tel" autoComplete="tel" error={fields.phone}
-          hint={kind === 'owner' ? 'Tenants see this only after you confirm their visit.' : 'The owner sees this only after they confirm your visit.'} />
-        <Field label="Password" name="password" type="password" autoComplete="new-password" hint="At least 10 characters." error={fields.password} />
-        {error && !Object.keys(fields).length && <Note tone="bad">{error}</Note>}
-        <Button type="submit" disabled={busy}>Create account</Button>
-      </form>
-      <p className="mt-5">Already have an account? <Link className="font-semibold underline" to="/login" state={state}>Log in</Link></p>
     </Page>
   );
 }

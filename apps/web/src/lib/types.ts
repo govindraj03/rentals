@@ -24,7 +24,7 @@ export type Pg = {
 export type ComparedPg = Omit<Pg, 'reviews' | 'saved' | 'alert'> & { reviews: number };
 export type OwnerPg = Omit<Pg, 'genderType' | 'food' | 'licences' | 'reviews' | 'saved' | 'alert' | 'rooms' | 'owner'> & {
   rooms: OwnerRoom[];
-  genderType: Gender | null; food: Food | null; status: PgStatus; rejectionReason: string | null; missing: string[]; visitsWaiting?: number;
+  genderType: Gender | null; food: Food | null; statedBeds: number | null; status: PgStatus; rejectionReason: string | null; missing: string[]; visitsWaiting?: number;
   licences: { id: string; type: LicenceType; number: string; expiresOn: string; checkStatus: 'PENDING' | 'PASSED' | 'FAILED'; checkedAt: string | null }[];
 };
 export type Visit = {

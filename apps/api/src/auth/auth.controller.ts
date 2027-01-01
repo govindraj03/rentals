@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { hasContact } from '../agents/privacy-guard';
 import { Limit } from '../common/limits';
 import { text, Valid } from '../common/validate';
+import { CITIES } from '../properties/cities';
 import { type AppRequest, Me, Public, SignedIn } from './access';
 import { AuthService } from './auth.service';
 import { Sessions, type SessionUser } from './sessions';
@@ -17,6 +18,16 @@ export const phone = z.string({ error: 'Enter your mobile number.' })
 // Others see a first name before a visit is confirmed.
 const name = text('your name', 2, 80).refine((s) => !hasContact(s), 'Leave phone numbers and emails out of your name.');
 export const SignUp = z.strictObject({ name, email, phone, password });
+/** What an owner says about their first home while registering. It is saved as a draft. */
+const FirstHome = z.strictObject({
+  name: text('the name of your home', 2, 80).refine((s) => !hasContact(s), 'Leave out phone numbers and emails. Yours is shared once a visit is confirmed.'),
+  city: z.enum(Object.keys(CITIES), { error: 'Choose a city from the list.' }),
+  locality: z.string({ error: 'Choose a locality.' }).min(1, 'Choose a locality.').max(60),
+  genderType: z.enum(['MEN', 'WOMEN', 'COLIVING'], { error: 'Choose who can stay.' }),
+  statedBeds: z.number({ error: 'Enter the number of beds.' }).int('Enter a whole number of beds.').min(1, 'Enter how many beds there are.').max(2000, 'That is too many beds for one home.'),
+}).refine((h) => CITIES[h.city]?.areas.includes(h.locality), { path: ['locality'], message: 'Choose a locality in that city.' });
+const OwnerSignUp = SignUp.extend({ home: FirstHome.optional() });
+export type FirstHome = z.infer<typeof FirstHome>;
 const Profile = SignUp.pick({ name: true, phone: true });
 const NewPassword = z.strictObject({ current: z.string({ error: 'Enter your current password.' }).min(1, 'Enter your current password.').max(200), password });
 const LogIn = z.strictObject({ email, password: z.string({ error: 'Enter your password.' }).min(1, 'Enter your password.').max(200) });
@@ -57,8 +68,8 @@ export class AuthController {
   @Public()
   @Limit(10, 60)
   @Post('signup/owner')
-  owner(@Body(new Valid(SignUp)) body: z.infer<typeof SignUp>, @Res({ passthrough: true }) res: Response) {
-    return this.auth.signUp(res, 'OWNER', body);
+  owner(@Body(new Valid(OwnerSignUp)) { home, ...body }: z.infer<typeof OwnerSignUp>, @Res({ passthrough: true }) res: Response) {
+    return this.auth.signUp(res, 'OWNER', body, home);
   }
 
   @Public()
